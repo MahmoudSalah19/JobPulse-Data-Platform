@@ -1,0 +1,164 @@
+# Every value that can differ between machines comes from .env (the ":?" makes
+# docker compose stop with a clear message if a value is missing).
+# Containers talk to each other by SERVICE NAME (postgres, spark-master, ...), on port
+# numbers INSIDE the Docker network. The ports published to your PC are only for your browser/DBeaver.
+name: jobpulse
+
+# ---- shared by the Airflow services ----
+x-airflow-env: &airflow-env
+  AIRFLOW__CORE__EXECUTOR: LocalExecutor
+  AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+  AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?set AIRFLOW_FERNET_KEY in .env}
+  AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?set AIRFLOW_SECRET_KEY in .env}
+  AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@postgres:5432/airflow_meta
+  # what the jobs, dbt and the smoke DAG read
+  PG_HOST: postgres
+  PG_INTERNAL_PORT: "5432"
+  PG_USER: ${PG_USER}
+  PG_PASSWORD: ${PG_PASSWORD}
+  DB_ODS: jobpulse_ods
+  DB_STG: jobpulse_stg
+  DB_DWH: jobpulse_dwh
+  DATA_MOUNT: /data
+  SETTINGS_FILE: /opt/jobpulse/config/settings.yaml
+  PYTHONPATH: /opt/jobpulse/spark
+  DBT_PROFILES_DIR: /opt/jobpulse/dbt
+  DBT_TARGET_PATH: /tmp/dbt_target
+  DBT_LOG_PATH: /tmp/dbt_logs
+  SPARK_MASTER_URL: spark://spark-master:7077
+  SPARK_DRIVER_HOST: airflow-scheduler
+  SPARK_EXECUTOR_MEMORY: ${SPARK_EXECUTOR_MEMORY:?set SPARK_EXECUTOR_MEMORY in .env}
+  PYSPARK_DRIVER_PYTHON: /usr/local/bin/python
+
+x-airflow-build: &airflow-build
+  context: ./airflow
+  args:
+    AIRFLOW_VERSION: ${AIRFLOW_VERSION:?set AIRFLOW_VERSION in .env}
+    SPARK_VERSION: ${SPARK_VERSION:?set SPARK_VERSION in .env}
+    PG_JDBC_VERSION: ${PG_JDBC_VERSION:?set PG_JDBC_VERSION in .env}
+    DBT_POSTGRES_VERSION: ${DBT_POSTGRES_VERSION:?set DBT_POSTGRES_VERSION in .env}
+    DBT_CORE_VERSION: ${DBT_CORE_VERSION:?set DBT_CORE_VERSION in .env}
+
+x-airflow-volumes: &airflow-volumes
+  - ./airflow/dags:/opt/airflow/dags
+  - airflow_logs:/opt/airflow/logs
+  - ./spark:/opt/jobpulse/spark
+  - ./dbt:/opt/jobpulse/dbt
+  - ./config:/opt/jobpulse/config:ro
+  - ${DATA_DIR:?set DATA_DIR in .env}:/data
+
+x-spark-build: &spark-build
+  context: ./spark
+  args:
+    SPARK_VERSION: ${SPARK_VERSION:?set SPARK_VERSION in .env}
+    PG_JDBC_VERSION: ${PG_JDBC_VERSION:?set PG_JDBC_VERSION in .env}
+
+services:
+  postgres:
+    image: postgres:${POSTGRES_VERSION:?set POSTGRES_VERSION in .env}
+    container_name: jobpulse_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PG_USER:?set PG_USER in .env}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?set PG_PASSWORD in .env}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?set AIRFLOW_DB_PASSWORD in .env}
+    ports:
+      - "${PG_PORT:?set PG_PORT in .env}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Init scripts run ONLY when the pgdata volume is created for the first time.
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  spark-master:
+    build: *spark-build
+    image: jobpulse-spark:${SPARK_VERSION}
+    container_name: jobpulse_spark_master
+    restart: unless-stopped
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master",
+              "--host", "spark-master", "--port", "7077", "--webui-port", "8080"]
+    ports:
+      - "${SPARK_UI_PORT:?set SPARK_UI_PORT in .env}:8080"
+
+  spark-worker:
+    build: *spark-build
+    image: jobpulse-spark:${SPARK_VERSION}
+    container_name: jobpulse_spark_worker
+    restart: unless-stopped
+    depends_on:
+      - spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker",
+              "spark://spark-master:7077", "--webui-port", "8081"]
+    environment:
+      SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:?set SPARK_WORKER_MEMORY in .env}
+      SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:?set SPARK_WORKER_CORES in .env}
+      PYTHONPATH: /opt/jobpulse/spark
+      DATA_MOUNT: /data
+      SETTINGS_FILE: /opt/jobpulse/config/settings.yaml
+    volumes:
+      - ./spark:/opt/jobpulse/spark:ro
+      - ./config:/opt/jobpulse/config:ro
+      - ${DATA_DIR}:/data:ro
+
+  airflow-init:
+    build: *airflow-build
+    image: jobpulse-airflow:${AIRFLOW_VERSION}
+    container_name: jobpulse_airflow_init
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *airflow-env
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:?set AIRFLOW_ADMIN_USER in .env}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?set AIRFLOW_ADMIN_PASSWORD in .env}
+    volumes: *airflow-volumes
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        airflow db migrate &&
+        (airflow users create --username "$$AIRFLOW_ADMIN_USER" --password "$$AIRFLOW_ADMIN_PASSWORD" \
+           --firstname Admin --lastname User --role Admin --email admin@example.com \
+         || echo "admin user already exists")
+
+  airflow-webserver:
+    build: *airflow-build
+    image: jobpulse-airflow:${AIRFLOW_VERSION}
+    container_name: jobpulse_airflow_web
+    restart: unless-stopped
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    environment: *airflow-env
+    volumes: *airflow-volumes
+    command: ["airflow", "webserver"]
+    ports:
+      - "${AIRFLOW_PORT:?set AIRFLOW_PORT in .env}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  # The scheduler also RUNS the tasks (LocalExecutor), so it is the one that starts spark-submit
+  # and dbt. Its service name (airflow-scheduler) is what the Spark workers use to reach the driver.
+  airflow-scheduler:
+    build: *airflow-build
+    image: jobpulse-airflow:${AIRFLOW_VERSION}
+    container_name: jobpulse_airflow_scheduler
+    restart: unless-stopped
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      spark-master:
+        condition: service_started
+    environment: *airflow-env
+    volumes: *airflow-volumes
+    command: ["airflow", "scheduler"]
+
+volumes:
+  pgdata:
+  airflow_logs:

@@ -1,0 +1,27 @@
+# Project-level settings: the same for every team member.
+# (Things that differ per machine, such as passwords, ports and folders, live in .env.)
+project: jobpulse
+
+databases:
+  ods: jobpulse_ods
+  stg: jobpulse_stg
+  dwh: jobpulse_dwh
+  airflow_meta: airflow_meta
+
+schemas:
+  ods: ods
+  ops: ops
+  stg: stg
+  dwh: dwh
+  mart: mart
+
+# File names inside DATA_DIR (the landing folder).
+landing:
+  jobs_main: jobs_one_big_table.csv        # grows every scraper run (used by the initial load)
+  jobs_latest: jobs_latest.csv             # overwritten every run (only the newest jobs)
+  jobs_per_run_dir: jobs                   # folder of the per-run files
+  jobs_per_run_file: jobs_{run_id}.csv     # one file per run, e.g. jobs/jobs_20261124-221500.csv
+  universities: universities_one_big_table.csv
+  bridge_skills: bridge_skills.csv
+  bridge_roles: bridge_roles.csv
+  bridge_rules: bridge_rules.csv
