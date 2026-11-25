@@ -40,3 +40,14 @@ def jdbc(layer: str) -> dict:
         "password": _env("PG_PASSWORD"),
         "driver": "org.postgresql.Driver",
     }
+
+
+def pg_connect_args(layer: str) -> dict:
+    """Arguments for psycopg2.connect() (plain SQL such as TRUNCATE and row counts), for 'ods', 'stg' or 'dwh'."""
+    return {
+        "host": _env("PG_HOST"),
+        "port": int(_env("PG_INTERNAL_PORT")),
+        "dbname": settings()["databases"][layer],
+        "user": _env("PG_USER"),
+        "password": _env("PG_PASSWORD"),
+    }

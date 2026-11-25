@@ -8,8 +8,8 @@ Plan and design: see *JobPulse Pipelines Plan* and *Warehouse Build Guide* (PDF)
 | Step | What | State |
 |---|---|---|
 | 1 | Postgres container, 3 databases, all tables (ODS, STG, DWH, ops) | done |
-| 1.5 | Spark, Airflow and dbt containers, wired together and smoke-tested | current |
-| 2 | Spark jobs: load the files into ODS | next |
+| 1.5 | Spark, Airflow and dbt containers, wired together and smoke-tested | done |
+| 2 | Spark jobs: load the files into ODS (`initial_load` DAG, first part) | current |
 | 3 | First real DAG | |
 
 ## Step 1: start Postgres
@@ -79,3 +79,24 @@ How the pieces find each other: by service name inside the Docker network
 (`postgres`, `spark-master`, `airflow-scheduler`). `DATA_DIR` is mounted as `/data` everywhere.
 Spark jobs run in *client mode*: the driver lives in the `airflow-scheduler` container and the worker connects back to it.
 dbt is installed in its own virtualenv inside the Airflow image (no separate container).
+
+## Step 2: load the files into ODS
+
+1. Put the files in `data/` (names as in `config/settings.yaml`).
+2. In Airflow trigger the DAG `initial_load`. Three tasks run in parallel, then `ods_counts_summary`.
+3. Run `postgres/checks/step2_ods_checks.sql` in DBeaver (connected to `jobpulse_ods`) and compare with the numbers in the comments.
+
+Each load job empties its ODS table, loads the whole file as text, and compares three numbers that must be equal:
+rows counted by Python's csv module, rows read by Spark, rows in the table. If the file is wrong (missing column,
+ragged rows, different counts) the job stops BEFORE it touches the table.
+
+```
+spark/common/read_csv_files.py            reads a CSV (Spark) and counts its records (Python)
+spark/common/postgres_sql.py              TRUNCATE, row counts, column list
+spark/common/ods_tables.py                which file goes to which ODS table
+spark/common/load_file_into_ods_table.py  the load + checks used by all three jobs
+spark/jobs/ods/load_bridge_to_ods.py      skill, role, bridge_rules
+spark/jobs/ods/load_universities_to_ods.py
+spark/jobs/ods/load_jobs_to_ods.py        --mode initial (incremental comes later)
+airflow/dags/initial_load.py
+```

@@ -9,5 +9,6 @@ exec spark-submit \
   --conf spark.driver.port=7078 \
   --conf spark.blockManager.port=7079 \
   --conf spark.executor.memory="${SPARK_EXECUTOR_MEMORY}" \
+  --conf spark.cores.max="${SPARK_APP_CORES:-1}" \
   --conf spark.pyspark.python=python3 \
   "$@"

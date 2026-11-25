@@ -28,6 +28,7 @@ x-airflow-env: &airflow-env
   SPARK_MASTER_URL: spark://spark-master:7077
   SPARK_DRIVER_HOST: airflow-scheduler
   SPARK_EXECUTOR_MEMORY: ${SPARK_EXECUTOR_MEMORY:?set SPARK_EXECUTOR_MEMORY in .env}
+  SPARK_APP_CORES: ${SPARK_APP_CORES:-1}   # cores one job may use (the worker has SPARK_WORKER_CORES)
   PYSPARK_DRIVER_PYTHON: /usr/local/bin/python
 
 x-airflow-build: &airflow-build
