@@ -1,4 +1,4 @@
--- DWH: 14 dimensions (copied from STG with the same keys) and 6 facts.
+-- DWH: 14 dimensions (the surrogate keys are made here, from the STG values) and 6 facts.
 -- Also creates the empty "mart" schema (the semantic layer, built later by dbt).
 \connect jobpulse_dwh
 

@@ -35,3 +35,9 @@ RUN pip install --no-cache-dir uv \
       "dbt-core==${DBT_CORE_VERSION}" "dbt-postgres==${DBT_POSTGRES_VERSION}"
 # dbt goes at the END of PATH: if it came first, "python" would be the dbt venv (which has no pyspark)
 ENV PATH="${PATH}:/home/airflow/dbt-venv/bin"
+
+# The scraper runs inside Airflow (the scrape_and_stream DAG): its libraries, and the time-zone database for TZ=Africa/Cairo
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends tzdata && rm -rf /var/lib/apt/lists/*
+USER airflow
+RUN pip install --no-cache-dir beautifulsoup4==4.12.3 pandas==2.0.3

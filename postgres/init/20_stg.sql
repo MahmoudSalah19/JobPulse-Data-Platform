@@ -1,5 +1,5 @@
 -- STG: cleaned layer. Same names as ODS, but real data types. Blank values are NULL.
--- The 14 dimensions are defined once in lib/dims.sql and shared with the DWH.
+-- The dimensions here hold the cleaned distinct values only (lib/stg_dims.sql). The keys are made in the DWH.
 \connect jobpulse_stg
 
 CREATE SCHEMA IF NOT EXISTS stg;
@@ -87,21 +87,33 @@ CREATE TABLE stg.bridge_rules (
   notes      TEXT
 );
 
--- The 14 dimensions (keys are created here) and their Unknown rows.
-\set sch stg
-\i /docker-entrypoint-initdb.d/lib/dims.sql
-\i /docker-entrypoint-initdb.d/lib/seed_unknown.sql
+-- One row per STG load: the numbers the load proved (ods rows = stg rows + rows removed on purpose).
+-- Written by spark/common/postgres_sql.record_load_audit; read by the row-count checks and a dbt test.
+CREATE TABLE stg.load_audit (
+  stg_table          TEXT PRIMARY KEY,
+  ods_table          TEXT NOT NULL,
+  ods_rows           INT NOT NULL,
+  removed_null_key   INT NOT NULL,
+  removed_duplicates INT NOT NULL,
+  stg_rows           INT NOT NULL,
+  keep_where         TEXT,
+  loaded_at          TIMESTAMP NOT NULL DEFAULT now()
+);
+
+-- The dimensions: distinct cleaned values, no surrogate keys, no Unknown rows (except the two bridge ones).
+\i /docker-entrypoint-initdb.d/lib/stg_dims.sql
 
 -- Helper tables. Not part of the model; they only turn free text into links.
+-- They point at a job by its link and at a skill or role by the id of the bridge (not at generated keys).
 CREATE TABLE stg.job_role (
-  job_key  INT PRIMARY KEY,                -- key of stg.dim_job
+  job_link TEXT PRIMARY KEY,               -- link of stg.dim_job
   role_id  INT NOT NULL                    -- role_key = role_id
 );
 CREATE TABLE stg.job_skills (
-  job_key        INT NOT NULL,
-  skill_id       INT NOT NULL,
+  job_link       TEXT NOT NULL,
+  skill_id       INT NOT NULL,             -- skill_key of stg.dim_skill = the id of the bridge file
   match_strength NUMERIC(3,2) NOT NULL,
-  PRIMARY KEY (job_key, skill_id)
+  PRIMARY KEY (job_link, skill_id)
 );
 CREATE TABLE stg.course_skills (
   university     TEXT NOT NULL,

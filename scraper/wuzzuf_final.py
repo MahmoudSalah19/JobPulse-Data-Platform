@@ -11,6 +11,9 @@ Every run writes THREE job files (names and folder come from the config / settin
   jobs_one_big_table.csv        the main file: all jobs ever collected (grows, never overwritten)
   jobs_latest.csv               only the jobs collected in THIS run (overwritten every run)
   jobs/jobs_<run_id>.csv        a copy of the same jobs, kept per run (the incremental pipeline reads these)
+
+Live sending (the "streaming" section of the config): every new job whose page was read is sent to the JobPulse API
+right away. A job the API did not take waits in the outbox folder and is sent again later (see api_sender.py).
 """
 import argparse
 import csv
@@ -33,6 +36,7 @@ from bs4 import BeautifulSoup
 # Helper files (keep all three .py files in the same folder)
 from wuzzuf_job_page import parse_job_page
 from tech_titles import matched_keyword, is_excluded
+from api_sender import ApiSender
 
 DEFAULT_CONFIG = Path(__file__).resolve().parent / "scraper_config.yaml"
 
@@ -69,6 +73,8 @@ OUTPUT = LATEST_OUTPUT = None      # main file, latest file (full paths)
 PER_RUN_DIR = None                 # folder of the per-run files (full path)
 PER_RUN_FILE = "jobs_{run_id}.csv"
 LOG_FILE = RUNS_LOG = None
+STREAM = {}                        # the streaming section of the config ({} or enabled: false = no live sending)
+SENDER = None                      # the ApiSender of this run, or None
 
 
 def configure(config_path=None):
@@ -103,6 +109,7 @@ def configure(config_path=None):
     g["MAX_EMPTY_FIRST_PAGES_IN_A_ROW"] = int(pol["max_empty_first_pages_in_a_row"])
     g["STOP_SEARCH_AFTER_NO_NEW_PAGES"] = int(pol["stop_search_after_no_new_pages"])
     g["headers"] = dict(http["headers"])
+    g["STREAM"] = dict(cfg.get("streaming") or {})
 
     # File names: from the project's settings.yaml when it exists (one source of truth for the whole
     # project); otherwise from the "output" section of this config (for example when testing outside the project).
@@ -116,6 +123,8 @@ def configure(config_path=None):
                 names[key] = landing[key]
     data_dir = resolve(cfg["paths"]["data_dir"])
     logs_dir = resolve(cfg["paths"]["logs_dir"])
+    if STREAM.get("enabled"):
+        STREAM["outbox_dir"] = str(resolve(STREAM.get("outbox_dir") or (data_dir / "outbox")))
     g["OUTPUT"] = str(data_dir / names["jobs_main"])
     g["LATEST_OUTPUT"] = str(data_dir / names["jobs_latest"])
     g["PER_RUN_DIR"] = str(data_dir / names["jobs_per_run_dir"])
@@ -367,6 +376,31 @@ def finalize(df):
     return df.reindex(columns=COLUMNS + extra)
 
 
+def api_row(job):
+    """The job as the API wants it: the same text values as in the CSV files (lists as 'a | b | c', whole numbers without '.0')."""
+    df = finalize(pd.DataFrame([job]))
+    df = df.astype(object).where(df.notna(), None)
+    return df.iloc[0].to_dict()
+
+
+def stream_job(job, complete):
+    """Send one job to the API the moment it is ready. A job whose page could not be read is NOT sent: it is retried
+    in the next run, and ODS keeps the first copy of a link, so an incomplete copy would stay incomplete for good.
+    The API must never stop the scraper, so every error is only logged."""
+    if SENDER is None:
+        return
+    if not complete:
+        log.info("STREAM   | %s | not sent (no details yet, it is retried in the next run)", job["title"])
+        return
+    try:
+        result = SENDER.send(api_row(job))
+    except Exception as e:   # noqa
+        result = f"error {type(e).__name__}: {e}"
+        log.error("STREAM   | %s | %s", job["title"], result)
+        return
+    log.info("STREAM   | %s | %s", job["title"], result)
+
+
 def write_csv_atomic(df, path):
     """Write to a temp file, then rename over the real file in one step (never leaves a half-written file)."""
     tmp = path + ".tmp"
@@ -536,7 +570,11 @@ def run(stats, info):
                                 stats["details_failed"] += 1
                                 log.warning("   no details for '%s', keeping the card data only (it will be retried next run)",
                                             job["title"])
+                            stream_job(job, bool(details))
                             pause()
+                    else:
+                        for job in page_jobs:
+                            stream_job(job, True)
                 finally:
                     save_jobs(old, jobs, info)   # also runs on Ctrl+C or a crash: nothing already read is lost
                 pages_without_new = 0 if page_jobs else pages_without_new + 1
@@ -548,12 +586,18 @@ def run(stats, info):
         if "save_failed" in info:   # the CSV could not be written at all: keep this run's jobs in a backup file
             backup = os.path.join(os.path.dirname(OUTPUT), f"jobs_backup_{info['run_id']}.csv")
             try:
-                pd.DataFrame(jobs).map(lambda v: " | ".join(map(str, v)) if isinstance(v, list) else v) \
+                backup_df = pd.DataFrame(jobs)
+                to_text = getattr(backup_df, "map", None) or backup_df.applymap   # "map" needs pandas 2.1+; the Airflow image has an older one
+                to_text(lambda v: " | ".join(map(str, v)) if isinstance(v, list) else v) \
                     .to_csv(backup, index=False, encoding="utf-8-sig")
+                    
                 log.error("%s could not be written. This run's jobs were saved in %s instead", OUTPUT, backup)
             except Exception as e:   # noqa
                 log.error("Backup file could not be written either: %s", e)
         info["run_files_ok"] = write_run_files(jobs, info["run_id"])
+        if SENDER is not None:
+            SENDER.flush()
+            log.info("STREAM   | %s", SENDER.summary())
 
     info["stop_reason"] = "; ".join(stop_reasons) or f"completed {len(searches)} search(es) x {PAGES} page(s)"
     log.info("Categories seen on the search pages:")
@@ -564,7 +608,7 @@ def run(stats, info):
 
 
 def main():
-    global CURRENT_RUN_ID
+    global CURRENT_RUN_ID, SENDER
     parser = argparse.ArgumentParser(description="Wuzzuf tech-jobs scraper")
     parser.add_argument("--config", help="path of the config file (default: scraper_config.yaml next to this script)")
     config_file = configure(parser.parse_args().config)
@@ -585,6 +629,10 @@ def main():
              PAGES, GET_DETAILS, FILTER_BY_TITLE, INCLUDE_BORDERLINE)
     log.info("TECH_CATEGORIES=%s", sorted(TECH_CATEGORIES) if TECH_CATEGORIES else "(not used)")
     log.info("Searches: %s", SEARCH_QUERIES if SEARCH_QUERIES else SEARCH_URL)
+    if STREAM.get("enabled"):
+        SENDER = ApiSender(STREAM["api_url"], STREAM.get("api_key", ""), STREAM["outbox_dir"],
+                           timeout=float(STREAM.get("timeout", 10)), cooldown=float(STREAM.get("cooldown", 30)))
+    log.info("Live sending to the API: %s", STREAM["api_url"] if SENDER else "off")
     try:
         run(stats, info)
         # Finished normally; PARTIAL if some pages or job details could not be loaded

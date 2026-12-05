@@ -27,7 +27,7 @@ search:
   query_url: "{base}/search/jobs?a=hpb&q={query}&filters%5Bcountry%5D%5B0%5D=Egypt&start={page}"
   # Used only when "queries" is empty (one plain search). Must end with &start={page}
   search_url: "{base}/search/jobs?filters%5Bcountry%5D%5B0%5D=Egypt&start={page}"
-  pages_per_search: 1        # result pages to read PER keyword (15 jobs per page)
+  pages_per_search: 2        # result pages to read PER keyword (15 jobs per page)
   get_details: true          # false = search-page data only (much faster, but no description or skills)
   queries:
     # software
@@ -105,3 +105,14 @@ http:
     Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
     Accept-Language: "en-US,en;q=0.9"
     Referer: "https://wuzzuf.net/"
+
+# Live sending of every new job to the JobPulse API.
+# Inside the scrape_and_stream DAG this whole section is replaced by the DAG (address and key come from .env),
+# so it only matters when you run the scraper by hand on your PC.
+streaming:
+  enabled: true
+  api_url: http://localhost:8000
+  api_key: ""     # the same value as STREAM_API_KEY in .env (leave empty when the API has no key)
+  timeout: 10     # seconds to wait for the API
+  cooldown: 30    # after a failure the scraper does not call the API for this many seconds (the jobs go to the outbox)
+  # outbox_dir:   # optional. Default: <data_dir>/outbox

@@ -1,102 +1,119 @@
 # JobPulse
 
-Pipelines for the JobPulse graduation project (Egyptian FCI curricula vs Wuzzuf tech jobs).
+Data pipelines of the JobPulse graduation project: what Egyptian FCI curricula teach (54 programs) against what Wuzzuf
+tech jobs ask for. The result is a skill-gap table per program and role (`mart.mart_skill_gap`) for a dashboard.
+
 Plan and design: see *JobPulse Pipelines Plan* and *Warehouse Build Guide* (PDF).
 
-## Status
+## What is built
 
-| Step | What | State |
+```
+                 ┌──────────────────────── batch (files) ────────────────────────┐
+ CSV files ─────►│ initial_load        everything from scratch (ODS, STG, DWH, mart, watermarks)
+ (data/)         │ incremental_load    the jobs of jobs_latest.csv (ODS → STG → DWH, mart)
+                 └────────────────────────────────────────────────────────────────┘
+                 ┌──────────────────────── live (one click) ─────────────────────┐
+ scrape_and_stream  runs the scraper; every job it reads goes at once:
+   scraper ─► API (FastAPI) ─► Kafka ─► stream-ingest (Spark Structured Streaming) ─► ODS ─► STG ─► DWH
+   (jobs the API cannot take wait in data/outbox and are sent in the next run)
+   the DAG waits until every job is in the DWH, then runs dbt once (mart + tests) and ends with Success
+                 └────────────────────────────────────────────────────────────────┘
+```
+
+| Layer | Database / schema | What it holds |
 |---|---|---|
-| 1 | Postgres container, 3 databases, all tables (ODS, STG, DWH, ops) | done |
-| 1.5 | Spark, Airflow and dbt containers, wired together and smoke-tested | done |
-| 2 | Spark jobs: load the files into ODS (`initial_load` DAG, first part) | current |
-| 3 | First real DAG | |
+| ODS | `jobpulse_ods.ods` | raw text, as it came (`obt_job`, `obt_university`, bridge files) |
+| STG | `jobpulse_stg.stg` | cleaned and typed, dimensions without keys, helper tables (`job_role`, `job_skills`, `course_skills`), `load_audit` |
+| DWH | `jobpulse_dwh.dwh` | 14 dimensions (key -1 = Unknown) and 6 facts |
+| Mart | `jobpulse_dwh.mart` | views for the dashboard, built by dbt |
+| Ops | `jobpulse_ods.ops` | `watermark` (how far each step has got), `pipeline_run` |
 
-## Step 1: start Postgres
+Services (docker compose): `postgres`, `spark-master`, `spark-worker`, `airflow-*`, `kafka`, `kafka-init`, `kafka-ui`,
+`stream-api`, `stream-ingest`.
 
-1. Install Docker Desktop (with WSL2) and DBeaver.
-2. Copy `.env.example` to `.env` and set the values for **your** machine (password, port, data folder).
-   Use `PG_PORT=5433` if you already have Postgres installed on Windows.
-3. From this folder run: `docker compose up -d`
-4. Connect with DBeaver: host `localhost`, port = your `PG_PORT`, user and password from `.env`.
-   You will see `jobpulse_ods`, `jobpulse_stg`, `jobpulse_dwh` (and `airflow_meta`).
-5. Run `postgres/checks/step1_checks.sql` in each database and compare with the expected results in the comments.
-
-## Where configuration lives
+## Configuration
 
 | File | What goes in it |
 |---|---|
-| `.env` (not committed, copy from `.env.example`) | Anything that can differ between team members: passwords, ports, folders on your PC, tool versions |
-| `config/settings.yaml` | Project settings that are the same for everyone: database and schema names, landing file names |
+| `.env` (not committed, copy from `.env.example`) | everything that differs between machines: passwords, ports, folders, versions, memory, `STREAM_API_KEY` |
+| `config/settings.yaml` | settings that are the same for everyone: database and schema names, file names, cleaning rules |
+| `scraper/scraper_config.yaml` | the scraper (searches, filters, waits). Its `streaming` section is replaced by the DAG inside Airflow |
 
-No password, port or path is written anywhere else. The scraper gets its own config file the same way.
+## First start (from zero)
+
+1. Install Docker Desktop (WSL2). Copy `.env.example` to `.env` and set your values (`DATA_DIR` = the folder with the CSV files;
+   generate the two Airflow keys as the comments say).
+2. Put the input files in `DATA_DIR`: `bridge_skills.csv`, `bridge_roles.csv`, `bridge_rules.csv`,
+   `universities_one_big_table.csv`, `jobs_one_big_table.csv`, `jobs_latest.csv` (names are in `config/settings.yaml`).
+3. `docker compose up -d --build` (the first build takes a while).
+   `stream-ingest` stops by itself at this point because the watermarks are empty: that is expected.
+4. Airflow: `http://localhost:<AIRFLOW_PORT>`. Trigger **`initial_load`** and wait for Success (it ends by setting the watermarks).
+5. `docker compose up -d stream-ingest`, wait about a minute (`docker compose logs -f stream-ingest` shows `Reading jobpulse.jobs.raw`).
+6. Trigger **`scrape_and_stream`**. Watch the jobs move: `docker compose logs -f stream-ingest`.
+
+## Daily use
+
+| I want to | Do |
+|---|---|
+| scrape and load new jobs, live | trigger `scrape_and_stream` (needs `stream-ingest` running) |
+| load a jobs file I already have | `docker compose stop stream-ingest`, wait a minute, trigger `incremental_load`, then `docker compose up -d stream-ingest` |
+| rebuild everything | `docker compose stop stream-ingest`, trigger `initial_load`, then `docker compose up -d stream-ingest` |
+| start over, even Kafka and the databases | `docker compose down -v`, **delete the folder `.stream_state`**, then First start |
+
+Why the rules: `stream-ingest` writes ODS, STG and the DWH all the time, so `initial_load` and `incremental_load` must not run
+with it. They check a heartbeat file of the streaming job and stop with a message if it is running; `scrape_and_stream` stops if it is NOT running.
+`.stream_state/checkpoint` holds the Kafka offsets the streaming job has read; after `down -v` Kafka starts empty, and old offsets
+would make the job skip the new jobs.
+
+## How a job travels (live path)
+
+1. The scraper reads a job page and POSTs the job to `stream-api` (`/jobs`). A job whose page was not read is not sent (retried next run).
+2. The API checks the job (link and title) and puts it on the Kafka topic `jobpulse.jobs.raw` (invalid ones are refused with 422).
+3. `stream-ingest` reads micro-batches (every 5 s): invalid messages go to `jobpulse.jobs.dlq`, valid ones are added to `ods.obt_job`
+   in one transaction (a link that is already in ODS is skipped).
+4. After each batch the same code as `incremental_load` runs in the same Spark session: ODS → STG (rows above the watermark `ods_to_stg`),
+   then STG → DWH (`stg_to_dwh`). Every step is repeatable (anti joins), so a failure is simply tried again (3 times).
+5. `scrape_and_stream` waits until every job of the run is in `dwh.fact_job_post`, then runs `dbt run` (mart) and `dbt test`.
+
+Checks on the way: row counts file ↔ ODS, ODS ↔ STG (`stg.load_audit`), STG ↔ DWH, and the dbt tests (`dbt/tests`, `mart.yml`, `sources_*.yml`).
 
 ## Layout
 
 ```
-docker-compose.yml        Postgres (more services are added in later steps)
-.env.example              copy to .env
-config/settings.yaml      project settings
-postgres/init/            run once, when the Postgres volume is first created
-  01_create_databases.sh  creates the databases (and the airflow role and database)
-  10_ods.sql              ods and ops schemas
-  20_stg.sql              stg schema
-  30_dwh.sql              dwh and mart schemas
-  lib/dims.sql            the 14 dimensions, shared by stg and dwh
-  lib/seed_unknown.sql    the Unknown row (key -1) of every dimension
-  lib/facts.sql           the 6 facts
-postgres/checks/          queries to check the result
-spark/Dockerfile          Spark + PostgreSQL JDBC driver
-spark/common/             config.py (reads .env + settings.yaml), session.py
-spark/bin/submit.sh       how every Spark job is launched
-spark/jobs/               the jobs (smoke_test.py for now)
-airflow/Dockerfile        Airflow + Java + pyspark + dbt venv
-airflow/dags/             DAGs (infra_smoke_test.py for now)
-dbt/                      dbt_project.yml, profiles.yml (targets stg, dwh), models/, tests/
+docker-compose.yml          all services
+.env.example                copy to .env
+config/settings.yaml        project settings
+postgres/init/              run once, when the Postgres volume is created (databases, ODS, STG, DWH; lib/ = shared dimension DDL)
+postgres/checks/            queries to check the result (step1: tables, step2: ODS, step3: STG)
+spark/common/               the code of the loads (config, cleaning, matching, steps, checks, stream_pipeline, stream_heartbeat)
+spark/jobs/{ods,stg,dwh}    initial load jobs
+spark/jobs/incremental/     incremental load jobs (thin wrappers of common/incremental_steps.py)
+spark/jobs/streaming/       stream_jobs_to_dwh.py, the streaming job
+spark/bin/submit.sh         how every Spark job is launched
+airflow/dags/               initial_load, incremental_load, scrape_and_stream
+dbt/                        marts (models/mart) and tests (tests/stg, tests/dwh)
+streaming/                  the jobs API (FastAPI)
+scraper/                    the Wuzzuf scraper, api_sender.py (live sending), its README and SCRAPER_FLOW.md
 ```
 
 ## Good to know
 
-- **Init scripts run only once**, when the volume is first created. After you change any SQL in
-  `postgres/init`, run `docker compose down -v` and then `docker compose up -d`.
-  **`down -v` deletes all data**, so take a `pg_dump` first if you loaded something you need.
-- Save `.sh` and `.sql` files with **LF** line endings (`.gitattributes` does this for git).
-- The dimensions are defined once, in `lib/dims.sql`, and used by both stg and dwh.
-  Change a dimension there, never in two places.
-- Data types: ODS is all TEXT; STG and DWH are typed (see the plan, section 2).
+- Init scripts run only when the Postgres volume is created. After you change SQL in `postgres/init`, run `docker compose down -v` (deletes all data).
+- Save `.sh` and `.sql` files with LF line endings (`.gitattributes` does this for git).
+- The dimensions are defined once, in `postgres/init/lib/dims.sql` (DWH) and `stg_dims.sql` (STG).
+- The mart view `mart.mart_skill_gap` has one snapshot per day with new jobs: filter on `is_latest_snapshot` in the dashboard.
+- The scraper runs inside the Airflow image (Python 3.8, pandas 2.0.3 pinned). Time zone for run ids: Africa/Cairo.
 
-## Step 1.5: start everything and check the wiring
+## Known limitations
 
-1. Add the new keys from `.env.example` to your `.env` (versions, Spark memory, ports, Airflow login, the two secret keys).
-2. Put the CSV files directly in your `DATA_DIR` folder (same names as `config/settings.yaml`).
-3. `docker compose up -d --build` (the first build downloads a few GB and takes a while).
-4. Open Airflow at `http://localhost:<AIRFLOW_PORT>` (login from `.env`) and Spark at `http://localhost:<SPARK_UI_PORT>`
-   (you should see 1 worker, ALIVE).
-5. In Airflow, un-pause and trigger the DAG `infra_smoke_test`. All 4 tasks must turn green:
-   `postgres_reachable` -> `spark_job` -> `dbt_debug_stg` and `dbt_debug_dwh`.
-
-How the pieces find each other: by service name inside the Docker network
-(`postgres`, `spark-master`, `airflow-scheduler`). `DATA_DIR` is mounted as `/data` everywhere.
-Spark jobs run in *client mode*: the driver lives in the `airflow-scheduler` container and the worker connects back to it.
-dbt is installed in its own virtualenv inside the Airflow image (no separate container).
-
-## Step 2: load the files into ODS
-
-1. Put the files in `data/` (names as in `config/settings.yaml`).
-2. In Airflow trigger the DAG `initial_load`. Three tasks run in parallel, then `ods_counts_summary`.
-3. Run `postgres/checks/step2_ods_checks.sql` in DBeaver (connected to `jobpulse_ods`) and compare with the numbers in the comments.
-
-Each load job empties its ODS table, loads the whole file as text, and compares three numbers that must be equal:
-rows counted by Python's csv module, rows read by Spark, rows in the table. If the file is wrong (missing column,
-ragged rows, different counts) the job stops BEFORE it touches the table.
-
-```
-spark/common/read_csv_files.py            reads a CSV (Spark) and counts its records (Python)
-spark/common/postgres_sql.py              TRUNCATE, row counts, column list
-spark/common/ods_tables.py                which file goes to which ODS table
-spark/common/load_file_into_ods_table.py  the load + checks used by all three jobs
-spark/jobs/ods/load_bridge_to_ods.py      skill, role, bridge_rules
-spark/jobs/ods/load_universities_to_ods.py
-spark/jobs/ods/load_jobs_to_ods.py        --mode initial (incremental comes later)
-airflow/dags/initial_load.py
-```
+- **Scale:** each batch rebuilds `job_role` and `job_skills` for all jobs and recomputes `fact_program_role` and `fact_skill_gap`. This is fine for
+  hundreds of jobs (one batch takes about 35–60 s); it would need incremental matching for tens of thousands.
+- **Two ways in:** file loads (`incremental_load`) and the stream both write ODS. ODS keeps the first copy of a link. A row loaded from a file with a
+  `run_id` older than the watermark would never reach STG; load files in the order the scraper made them.
+- A job is stored once: if Wuzzuf changes it later (applicants count, expiry), the first copy stays.
+- Soft skills are in the dictionary but are ignored in the program/role fit (`domain = 'soft'`); the dashboard can hide them with `is_soft`.
+- 12 jobs have no role and some match several roles (the longest title keyword wins); `STG HELPERS job_role` prints the numbers in the log.
+- 305 course rows have no semester in the source data.
+- The `tags` column of the jobs is kept but not used.
+- Weak aliases only count with other evidence (rule in `stg_matching.py`).
+- If `stream-ingest` fails 5 times in a row docker leaves it stopped: look at `docker compose logs stream-ingest --tail 100`, fix, then `docker compose up -d stream-ingest`.
