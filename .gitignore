@@ -12,8 +12,6 @@ dbt_packages/
 
 # Files the scraper and the pipeline make (data/ itself is versioned: the bridge files and the universities file are inputs)
 data/jobs/
-data/jobs_latest.csv
-data/jobs_one_big_table.csv
 data/outbox/
 data/reports/
 data/wuzzuf_runs.csv

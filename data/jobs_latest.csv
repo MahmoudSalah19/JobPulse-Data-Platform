@@ -1,0 +1,262 @@
+﻿title,link,company,company_link,location,posted,logo,badges,exp_level,years_exp,tags,search_query,scraped_at,run_id,posted_at,expires_at,vacancies,applicants,min_exp,max_exp,career_level,education_level,salary_hidden,salary_min,salary_max,salary_currency,salary_period,job_categories,skills,work_types,workplace,description,responsibilities,requirements,requirements_list
+Senior Application Support Engineer,https://wuzzuf.net/jobs/p/xr0ggplsogdb-senior-application-support-engineer-advanced-solutions-cairo-egypt,Advanced Solutions,https://wuzzuf.net/jobs/careers/Advanced-Solutions-Philippines-70579,Egypt | Cairo | Nasr City,4 days ago,,Full Time | On-site,Experienced,3 - 6 Yrs of Exp,Installation/Maintenance/Repair | IT/Software Development | Engineering - Telecom/Technology | Application Support | Computer Engineering | Computer Science | Engineering | Program Development | Project Management | Software Installation,software engineer,2026-12-04T17:39:33,20261204-173925,2026-11-30T16:53:45,2027-01-29T16:53:45,1,155,3,6,Experienced,Not Specified,True,,,,,Installation/Maintenance/Repair | IT/Software Development | Engineering - Telecom/Technology,Application Support | Computer Engineering | Computer Science | Engineering | Program Development | Project Management | Software Installation | HR Systems | SQL | Technical Support | Troubleshooting | Testing | ASP.Net | SaaS | .Net | API | iis | Zoho | Ticketing Systems,Full Time,On-site,"Job Summary
+ASIS is looking for an experienced Senior Application Support Engineer to provide L2/L3 technical and application support for enterprise customers across Qatar and GCC markets.
+The role requires strong hands-on experience in application deployment, Microsoft SQL Server, IIS,
+ASP.NET
+Core APIs, production troubleshooting, and remote customer support.
+This is a hands-on technical role. The successful candidate should be capable of independently investigating production issues, identifying root causes, implementing or coordinating resolutions, and professionally communicating with customers and internal technical teams.
+Key Responsibilities
+* Provide L2/L3 application and technical support for enterprise customers.
+* Remotely install, deploy, configure, upgrade, and troubleshoot ASIS applications on customer-side servers.
+* Diagnose and resolve application and database-related issues using Microsoft SQL Server.
+* Write and troubleshoot SQL queries, scripts, jobs, and data-related issues.
+* Deploy, configure, and troubleshoot
+ASP.NET
+Core APIs and applications hosted on IIS.
+* Configure and manage IIS application pools, bindings, ports, and related application settings.
+* Install, configure, renew, and troubleshoot SSL certificates on application servers.
+* Investigate production incidents, identify root causes, and implement corrective actions.
+* Coordinate with development teams when incidents require code-level investigation or fixes.
+* Support and troubleshoot integrations between ASIS applications and customer systems.
+* Troubleshoot connectivity and communication issues involving TCP/IP, VPNs, firewalls, ports, APIs, and remote access.
+* Support production/live environments and participate in handling critical and high-priority incidents when required.
+* Document incidents, root causes, corrective actions, configurations, and technical procedures.
+* Maintain accurate ticket and task information, including priority, status, troubleshooting steps, actions taken, and final resolution.
+* Use the company’s ticketing and project management systems on a daily basis to manage support tickets, tasks, and project activities.
+* Communicate professionally with customers and internal teams and follow incidents through to full resolution.
+* Contribute to the internal Knowledge Base by documenting recurring issues and proven resolutions.
+Technical Requirements
+* Minimum 4 years of experience in Application Support, Technical Support, or a similar enterprise application support role.
+* Proven hands-on experience remotely installing, deploying, configuring, and troubleshooting software on customer-side servers.
+* Strong hands-on knowledge of Microsoft SQL Server, including:
+* SQL queries
+* Scripts
+* SQL jobs
+* Data troubleshooting
+* Performance troubleshooting
+Strong Microsoft SQL Server experience is essential and not optional for this position.
+* Solid understanding of middleware systems, particularly
+ASP.NET
+Core APIs hosted on IIS.
+* Hands-on experience deploying, configuring, and troubleshooting applications on Microsoft IIS.
+* Experience configuring IIS Application Pools, bindings, ports, and application settings.
+* Ability to install and configure SSL certificates on application servers.
+* Solid understanding of networking fundamentals, including:
+* TCP/IP
+* VPN
+* Firewalls
+* Ports and connectivity
+* Remote access
+* Proven experience supporting production/live environments, not only development or testing environments.
+* Ability to independently troubleshoot production issues and clearly document the root cause, corrective action, and resolution.
+* Daily hands-on experience using a ticketing and/or project management system such as Zoho, Jira, Asana, or similar.
+Strong Advantage
+The following experience will be considered a strong advantage:
+* Hands-on experience supporting front-end applications built using Angular.
+* Experience with Attendance, HR, Payroll, Workforce Management, or Access Control systems.
+* Experience supporting enterprise integrations and APIs.
+* Familiarity with Zoho Desk, Zoho Projects, or similar structured ticketing and project management platforms.
+* Previous experience supporting enterprise or government customers in GCC markets.
+Soft Skills
+* Strong problem-solving and analytical skills.
+* Ability to investigate issues systematically and identify root causes rather than only applying temporary fixes.
+* Excellent communication skills with customers and internal technical teams.
+* Strong sense of ownership and accountability.
+* Ability to prioritize and manage multiple tasks simultaneously.
+* Ability to work effectively under pressure, particularly during critical production incidents.
+* Good documentation and reporting skills.
+* Ability to work independently while coordinating effectively with development, project, and support teams.
+Qualifications
+* Based in Egypt.
+* Bachelor’s degree in Computer Science, Information Technology, Computer Engineering, or a related field.
+* Very good command of English, both written and spoken.
+* Minimum 4 years of relevant professional experience.
+Candidates whose experience is limited to frontend development, basic IT/helpdesk support, desktop support, or hardware support without strong application, SQL Server, and IIS experience will not be a good fit for this position.
+Working Hours & Holidays
+The position is based in Egypt, with working days and working hours aligned with ASIS Qatar operations and customer support requirements.
+Employment terms, statutory holidays, and leave entitlements will be governed by the employee’s applicable employment contract and local labor regulations.
+Due to the nature of enterprise application support, participation in critical incident support outside normal working hours may occasionally be required.
+Why Join ASIS?
+* Work on large-scale enterprise deployments across Qatar and GCC markets.
+* Gain hands-on exposure to complex enterprise applications and integrations.
+* Work directly with enterprise and government-sector customers.
+* Develop advanced experience in production troubleshooting, databases, APIs, and enterprise infrastructure.
+* Work closely with experienced development, project, and technical teams.
+* Join a high-impact technical role with strong opportunities for professional growth and increased responsibility.",,"Technical Requirements
+* Minimum 4 years of experience in Application Support, Technical Support, or a similar enterprise application support role.
+* Proven hands-on experience remotely installing, deploying, configuring, and troubleshooting software on customer-side servers.
+* Strong hands-on knowledge of Microsoft SQL Server, including:
+* SQL queries
+* Scripts
+* SQL jobs
+* Data troubleshooting
+* Performance troubleshooting
+Strong Microsoft SQL Server experience is essential and not optional for this position.
+* Solid understanding of middleware systems, particularly
+ASP.NET
+Core APIs hosted on IIS.
+* Hands-on experience deploying, configuring, and troubleshooting applications on Microsoft IIS.
+* Experience configuring IIS Application Pools, bindings, ports, and application settings.
+* Ability to install and configure SSL certificates on application servers.
+* Solid understanding of networking fundamentals, including:
+* TCP/IP
+* VPN
+* Firewalls
+* Ports and connectivity
+* Remote access
+* Proven experience supporting production/live environments, not only development or testing environments.
+* Ability to independently troubleshoot production issues and clearly document the root cause, corrective action, and resolution.
+* Daily hands-on experience using a ticketing and/or project management system such as Zoho, Jira, Asana, or similar.
+Strong Advantage
+The following experience will be considered a strong advantage:
+* Hands-on experience supporting front-end applications built using Angular.
+* Experience with Attendance, HR, Payroll, Workforce Management, or Access Control systems.
+* Experience supporting enterprise integrations and APIs.
+* Familiarity with Zoho Desk, Zoho Projects, or similar structured ticketing and project management platforms.
+* Previous experience supporting enterprise or government customers in GCC markets.
+Soft Skills
+* Strong problem-solving and analytical skills.
+* Ability to investigate issues systematically and identify root causes rather than only applying temporary fixes.
+* Excellent communication skills with customers and internal technical teams.
+* Strong sense of ownership and accountability.
+* Ability to prioritize and manage multiple tasks simultaneously.
+* Ability to work effectively under pressure, particularly during critical production incidents.
+* Good documentation and reporting skills.
+* Ability to work independently while coordinating effectively with development, project, and support teams.
+* English Language Proficiency: Conversational level.",
+Security Engineer,https://wuzzuf.net/jobs/p/ocytpw4zuy9o-security-engineer-monufya-egypt,Confidential,,Egypt | Monufya | Alsadat City,3 days ago,,Full Time | On-site,Experienced,4 - 6 Yrs of Exp,IT/Software Development | Engineering - Telecom/Technology | Computer Science | Engineering | Information Technology (IT) | Security | CISA | CISM | SIEM | VPN,cloud engineer,2026-12-04T17:45:21,20261204-173925,2026-12-01T11:46:37,2027-01-30T11:46:37,1,20,4,6,Experienced,Bachelor's Degree,True,,,,,IT/Software Development | Engineering - Telecom/Technology,Computer Science | Engineering | Information Technology (IT) | Security | CISA | CISM | SIEM | VPN,Full Time,On-site,"The engineer executes the approved security strategy and escalates design and risk acceptance decisions to the consultant.
+Identity and access
+Harden and monitor Active Directory: privileged groups, GPOs, password and Kerberos settings, stale accounts.
+Operate SSO, MFA and Conditional Access so SaaS logins are federated to one identity source wherever the provider allows.
+Run joiner, mover and leaver checks and quarterly access reviews across AD, SAP, Zoho, CRM and Microsoft 365.
+SaaS and Microsoft 365 security
+Review admin roles, external sharing, connected third-party apps and API permissions in each SaaS platform.
+Apply and track Microsoft 365 baselines: Defender, mail protection, DLP and sensitivity labels, audit logging.
+Monitoring and incident response
+Collect AD and SaaS audit logs centrally, tune alerts and triage security events.
+Handle incidents with the consultant: contain, investigate, document and report.
+Vulnerability and endpoint
+Run vulnerability scans, track remediation to closure and keep endpoint protection and patching current.
+Governance and compliance
+Produce evidence for ISO 27001 controls and Egypt PDPL requirements and maintain the risk and asset registers.
+Assess SaaS providers: review SOC 2 and ISO 27001 reports, contract security clauses, data residency and exit terms.
+Prepare monthly security reports for the consultant and SG management.
+Microsoft 365
+Defender, Exchange Online protection, Purview (DLP, sensitivity labels), audit logs, secure-score hardening, external sharing controls
+SaaS security posture
+Reviewing admin roles, OAuth and API app permissions and user lifecycle in unfamiliar platforms; experience with a CASB or SaaS posture management tool is a plus
+SAP basics
+Roles and authorizations, segregation of duties, SAP cloud security settings; deep SAP Basis skills not required
+Zoho and CRM
+Admin roles, profiles and permissions, API tokens, sharing rules, audit trails
+Shared responsibility and vendor risk
+Reading SOC 2 and ISO 27001 reports, checking contract security clauses, data residency, backup and exit arrangements
+Cloud logging
+Forwarding SaaS audit logs to a central SIEM and writing basic detection use cases (impossible travel, mass download, new admin, risky OAuth app)
+Data protection
+Classification, encryption and key ownership, retention, and PDPL implications of cross-border storage","Harden and monitor Active Directory: privileged groups, GPOs, password and Kerberos settings, stale accounts. | Operate SSO, MFA and Conditional Access so SaaS logins are federated to one identity source wherever the provider allows. | Run joiner, mover and leaver checks and quarterly access reviews across AD, SAP, Zoho, CRM and Microsoft 365. | Review admin roles, external sharing, connected third-party apps and API permissions in each SaaS platform. | Apply and track Microsoft 365 baselines: Defender, mail protection, DLP and sensitivity labels, audit logging. | Collect AD and SaaS audit logs centrally, tune alerts and triage security events. | Handle incidents with the consultant: contain, investigate, document and report. | Run vulnerability scans, track remediation to closure and keep endpoint protection and patching current. | Produce evidence for ISO 27001 controls and Egypt PDPL requirements and maintain the risk and asset registers. | Assess SaaS providers: review SOC 2 and ISO 27001 reports, contract security clauses, data residency and exit terms. | Prepare monthly security reports for the consultant and SG management. | Defender, Exchange Online protection, Purview (DLP, sensitivity labels), audit logs, secure-score hardening, external sharing controls | Reviewing admin roles, OAuth and API app permissions and user lifecycle in unfamiliar platforms; experience with a CASB or SaaS posture management tool is a plus | Roles and authorizations, segregation of duties, SAP cloud security settings; deep SAP Basis skills not required | Admin roles, profiles and permissions, API tokens, sharing rules, audit trails | Reading SOC 2 and ISO 27001 reports, checking contract security clauses, data residency, backup and exit arrangements | Forwarding SaaS audit logs to a central SIEM and writing basic detection use cases (impossible travel, mass download, new admin, risky OAuth app)","BSc in Computer Science, IT, Engineering or a related field
+4-6 years in IT security or infrastructure; 2+ years hands-on security operations Hardening, GPOs, privileged account control, tiering, Kerberos and password hygiene, AD auditing
+Firewalls, VPN, segmentation, network access control
+EDR, patch management, vulnerability scanning (Nessus, Qualys or similar) Monitoring SIEM use, log analysis, alert triage, incident handling
+Working knowledge of ISO 27001:2022 and Egypt PDPL; able to produce control evidence and update a risk register
+Certifications:·
+CompTIA Security+ or SSCP Preferred
+Microsoft SC-300 (Identity), SC-200 (Security Operations), SC-900 or AZ-500 Preferred, governance
+ISO 27001 Internal Auditor or Lead Implementer Plus
+CCSP, CISA, or SAP security or GRC
+CISSP, CISM, CRISC","BSc in Computer Science, IT, Engineering or a related field | 4-6 years in IT security or infrastructure; 2+ years hands-on security operations Hardening, GPOs, privileged account control, tiering, Kerberos and password hygiene, AD auditing | Firewalls, VPN, segmentation, network access control | EDR, patch management, vulnerability scanning (Nessus, Qualys or similar) Monitoring SIEM use, log analysis, alert triage, incident handling | Working knowledge of ISO 27001:2022 and Egypt PDPL; able to produce control evidence and update a risk register | CompTIA Security+ or SSCP Preferred | Microsoft SC-300 (Identity), SC-200 (Security Operations), SC-900 or AZ-500 Preferred, governance | ISO 27001 Internal Auditor or Lead Implementer Plus | CCSP, CISA, or SAP security or GRC | CISSP, CISM, CRISC"
+Senior IT Specialist,https://wuzzuf.net/jobs/p/zrbuu3ftevga-senior-it-specialist-pdc-cro-cairo-egypt,PDC CRO,https://wuzzuf.net/jobs/careers/PDC-CRO-Egypt-88417,Egypt | Cairo | New Cairo,4 days ago,https://images.wuzzuf-data.net/files/company_logo/PDC-CRO-Egypt-88417-1796113857.jpeg?height=90&width=90,Full Time | Hybrid,Experienced,3 - 5 Yrs of Exp,Administration | IT/Software Development | Information Technology (IT) | Software Development | Software Engineering,it support,2026-12-04T17:45:44,20261204-173925,2026-11-30T16:59:01,2027-01-29T16:59:01,1,163,3,5,Experienced,Bachelor's Degree,False,40000,50000,EGP,Per Month,Administration | IT/Software Development,Information Technology (IT) | Software Development | Software Engineering,Full Time,Hybrid,"Essential Functions and Other Job Information
+1. High-level helpdesk and technical support, ensuring timely resolution of user issues with a focus
+on quality, user satisfaction, and minimal disruption to business operations.
+2. Manage the setup, configuration, and deployment of new employee workstations using
+standardized hardware, images, and software in line with organizational policies.
+3. Collaborate with HR regarding user onboarding and offboarding to ensure secure and efficient
+user’s account creation and deactivation.
+4. Ensure the proper functioning, maintenance, and security of all IT infrastructure across PDC
+offices, including network connectivity, internet services, access control systems, and office
+equipment such as printers and multifunction devices.
+5. Maintain and manage a centralized inventory of IT assets, including tracking hardware, software,
+and licenses throughout their lifecycle.
+6. Act as a liaison with third-party vendors and service providers to support hardware, software,
+licensing, and managed services agreements.
+7. Ensure all IT activities and deliverables are conducted in compliance with applicable SOPs,
+regulatory requirements, and corporate governance principles.
+8. Lead the centralized management of IT assets, including procurement planning, deployment,
+usage tracking and secure decommissioning.
+9. Proactively monitor the performance, usage, and compliance of enterprise software applications
+to ensure alignment with licensing, operational needs, and cybersecurity policies.
+10. Maintain comprehensive documentation across the software lifecycle, including requirements,
+risk assessments, validation protocols, testing records, and change management activities.
+11. Coordinate timely renewals of software licenses and vendor subscriptions, optimizing cost-
+efficiency and maintaining contractual compliance.
+12. Deliver ongoing training sessions and awareness programs for staff on cybersecurity best
+practices, IT policies, and enterprise tools to enhance digital literacy and risk mitigation.
+13. Administer and optimize Microsoft 365 services through the Microsoft 365 Admin Center,
+including subscription management, role-based access control, managing of Exchange,
+SharePoint, Teams, and compliance settings.
+14. Continuously monitor the IT environment for potential security incidents using available tools and
+logs and escalate threats or anomalies to internal or external cybersecurity subject matter experts
+as appropriate.
+15. Collaborate with security teams to ensure timely analysis, response, and remediation of security
+alerts or incidents, supporting overall risk management and compliance objectives.
+16. Complete all assigned training programs within the required timeframes to maintain up-to-date
+knowledge and compliance.
+APX HR 007-70 Senior IT Specialist Job Description v.2.0/ Effective date 15 Jun 2025 Page 1 of 3Confidential
+17. Execute all tasks in strict adherence to applicable Standard Operating Procedures (SOPs),
+guidelines, and organizational principles.
+18. Performing additional or alternative responsibilities as assigned, based on operational needs and
+evolving priorities.
+19. Adhere to all Health and Safety protocols and precautions, particularly within healthcare facilities
+and office environments, to ensure a safe working environment.",,"Qualifications
+Education and Experience
+A University degree in computer science, information technology or equivalent and relevant
+formal academic/ vocational qualification.
+Professional certifications such as MCSA, CCNA, AZ-104, MS-102, MD-102 are considered an advantage and preferred.
+Previous experience that provides the knowledge, skills, and abilities to perform the job (comparable to at least 4+ years).
+Extensive experience supporting and administering domain-based IT environments, including Active Directory, group policy management.
+In-depth knowledge of Microsoft 365 applications, with proven expertise in configuration, administration, and advanced troubleshooting across enterprise deployments.
+Proven hands-on experience in supporting, configuring, administering, and troubleshooting both Windows and macOS operating systems within enterprise IT environments.
+Hands-on experience with all Microsoft 365 Admin Center modules.
+Knowledge, Skills, and Abilities
+Knowledge of the relevant industrial guidelines, regulations and business expectations respecting
+international and national legislation framework and practices.
+Effectively prioritises and organises work, managing independent tasks and consistently meeting
+deadlines to support operational efficiency.
+Communicates clearly and professionally in both written and verbal forms, capable of
+understanding and applying process improvements.
+Resourceful problem solver who collaborates well within teams and contributes positively to achieving shared goals.
+Open to receiving and acting on feedback, committed to continuous learning and improvement.
+Adaptable and proactive in managing changing work conditions and priorities.
+Proficient in Microsoft Office and business software, supporting daily operational tasks.
+Fluent in English, with additional language skills viewed as advantageous.
+Maintains confidentiality and ethical conduct in daily work, handling sensitive information with professionalism and respect.
+Working Conditions and Environment
+Work is performed in an office or home environment with exposure to electrical office equipment.
+Occasional drive or travel to event or office locations both domestic and international.","A University degree in computer science, information technology or equivalent and relevant | Professional certifications such as MCSA, CCNA, AZ-104, MS-102, MD-102 are considered an advantage and preferred. | Previous experience that provides the knowledge, skills, and abilities to perform the job (comparable to at least 4+ years). | Extensive experience supporting and administering domain-based IT environments, including Active Directory, group policy management. | In-depth knowledge of Microsoft 365 applications, with proven expertise in configuration, administration, and advanced troubleshooting across enterprise deployments. | Proven hands-on experience in supporting, configuring, administering, and troubleshooting both Windows and macOS operating systems within enterprise IT environments. | Hands-on experience with all Microsoft 365 Admin Center modules. | Knowledge of the relevant industrial guidelines, regulations and business expectations respecting | Effectively prioritises and organises work, managing independent tasks and consistently meeting | Communicates clearly and professionally in both written and verbal forms, capable of | Resourceful problem solver who collaborates well within teams and contributes positively to achieving shared goals. | Open to receiving and acting on feedback, committed to continuous learning and improvement. | Adaptable and proactive in managing changing work conditions and priorities. | Proficient in Microsoft Office and business software, supporting daily operational tasks. | Fluent in English, with additional language skills viewed as advantageous. | Maintains confidentiality and ethical conduct in daily work, handling sensitive information with professionalism and respect.Working Conditions and Environment | Work is performed in an office or home environment with exposure to electrical office equipment. | Occasional drive or travel to event or office locations both domestic and international."
+Computer Lab Technician,https://wuzzuf.net/jobs/p/4kut07klf2hl-computer-lab-technician-misr-university-for-science-and-technology-giza-egypt,Misr University for Science and Technology,https://wuzzuf.net/jobs/careers/Management-Development-Center---Misr-University-for-Science---Technology-Egypt-9999,Egypt | Giza | 6th of October,1 day ago,https://images.wuzzuf-data.net/files/company_logo/Misr-University-for-Science-and-Technology-Egypt-9999-1655559299.png?height=90&width=90,Full Time | On-site,Entry Level,0 - 2 Yrs of Exp,IT/Software Development | Hardware Support | Windows operating systems,help desk,2026-12-04T17:46:02,20261204-173925,2026-12-03T13:48:51,2027-02-01T13:48:51,1,154,0,2,Entry Level,Not Specified,True,,,,,IT/Software Development,Hardware Support | Windows operating systems,Full Time,On-site,"Key Responsibilities:
+Provide first-level technical support for computer hardware, software, and operating systems.
+Install, configure, and maintain Windows operating systems and Microsoft Office applications.
+Assist users in resolving technical issues related to computers, software, and online systems.
+Support students, staff, and customers in using technology services and electronic platforms.
+Monitor computer equipment and ensure proper functionality.
+Escalate complex technical issues when necessary and follow up until resolution.
+Maintain accurate records of support requests and technical issues.
+Contribute to improving technical support processes and service quality.","Provide first-level technical support for computer hardware, software, and operating systems. | Install, configure, and maintain Windows operating systems and Microsoft Office applications. | Assist users in resolving technical issues related to computers, software, and online systems. | Support students, staff, and customers in using technology services and electronic platforms. | Monitor computer equipment and ensure proper functionality. | Escalate complex technical issues when necessary and follow up until resolution. | Maintain accurate records of support requests and technical issues. | Contribute to improving technical support processes and service quality.","Job Requirements:
+Basic knowledge of computer hardware and software.
+Good knowledge of Windows operating systems and Microsoft Office applications.
+Good understanding of internet services and electronic systems.
+Ability to install and configure Windows operating systems.
+Good communication and interpersonal skills.
+Ability to interact professionally with students, parents, staff, and customers.
+Strong problem-solving and troubleshooting abilities.
+Ability to work independently and as part of a team.
+Patient, courteous, and service-oriented attitude.
+Good organizational and time-management skills.
+Strong sense of responsibility and commitment to service quality.
+Willingness to learn and develop new technical skills.
+Physically fit to perform assigned duties.
+Maximum age: 30 years.
+Preferred Qualifications:
+Previous experience in Technical Support, IT Help Desk, Customer Service, or a similar role.
+Basic knowledge of computer networking and peripheral devices.
+Experience in educational institutions or customer-facing environments is an advantage.","Basic knowledge of computer hardware and software. | Good knowledge of Windows operating systems and Microsoft Office applications. | Good understanding of internet services and electronic systems. | Ability to install and configure Windows operating systems. | Good communication and interpersonal skills. | Ability to interact professionally with students, parents, staff, and customers. | Strong problem-solving and troubleshooting abilities. | Ability to work independently and as part of a team. | Patient, courteous, and service-oriented attitude. | Good organizational and time-management skills. | Strong sense of responsibility and commitment to service quality. | Willingness to learn and develop new technical skills. | Physically fit to perform assigned duties. | Maximum age: 30 years. | Previous experience in Technical Support, IT Help Desk, Customer Service, or a similar role. | Basic knowledge of computer networking and peripheral devices. | Experience in educational institutions or customer-facing environments is an advantage."
