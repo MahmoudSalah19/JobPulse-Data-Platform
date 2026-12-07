@@ -51,6 +51,12 @@ The result is a skill-gap table per program and role (`mart.mart_skill_gap`) tha
 | Mart | `jobpulse_dwh.mart` | views for the dashboard, built by dbt |
 | Ops | `jobpulse_ods.ops` | `watermark` (how far each step has got), `pipeline_run` |
 
+### Data flow
+
+How the data moves from the source files to the warehouse (the bridge rules are used by the matching and by `fact_program_role`; their arrows are left out).
+
+![Data flow](docs/dataflow.png)
+
 ### Data model
 
 ![Data model](docs/data_model.png)
