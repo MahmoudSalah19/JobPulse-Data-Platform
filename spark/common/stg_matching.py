@@ -7,6 +7,8 @@ Every function takes lists of dicts and returns lists of tuples.
 import re
 from decimal import ROUND_HALF_UP, Decimal
 
+from common.config import NOT_STATED
+
 # --- scoring constants (guide, sections 3 and 5) ---
 JOB_TITLE_OR_LISTED_SKILL = 1.0
 JOB_REQUIREMENTS_OR_DESCRIPTION = 0.8
@@ -23,6 +25,9 @@ GENERIC_ROLE = "Software Engineer"
 
 
 def clean_text(value):
+    """Lower case, one space between words. The 'Not stated' of the cleaning counts as no text at all."""
+    if value == NOT_STATED:
+        value = ""
     return re.sub(r"\s+", " ", (value or "").lower()).strip()
 
 

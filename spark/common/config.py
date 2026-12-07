@@ -14,6 +14,10 @@ def _env(name: str) -> str:
     return value
 
 
+# What the STG writes into a TEXT column whose value is missing in the source. The DWH never holds a NULL text.
+# Numbers, dates and true/false stay NULL (a 0 or -1 would spoil sums and averages).
+NOT_STATED = "Not stated"
+
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_FILE", "/opt/jobpulse/config/settings.yaml"))
 
 

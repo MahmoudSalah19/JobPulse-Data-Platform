@@ -2,7 +2,7 @@
 from common.load_ods_table_into_stg_table import parse_initial_mode
 from common.session import get_spark
 from common.stg_io import replace_table, rows_of
-from common.stg_matching import course_skills, job_role, job_skills
+from common.stg_matching import clean_text, course_skills, job_role, job_skills
 
 
 if __name__ == "__main__":
@@ -22,7 +22,7 @@ if __name__ == "__main__":
     best = {}
     for r in rows_of(spark, "obt_university", "course_code IS NOT NULL AND university IS NOT NULL"):
         key = (r["university"], r["course_code"])
-        if key not in best or len(r["course_description"] or "") > len(best[key]["course_description"] or ""):
+        if key not in best or len(clean_text(r["course_description"])) > len(clean_text(best[key]["course_description"])):
             best[key] = r
     found, assumed = course_skills(list(best.values()), skills, rules)
     print(f"STG HELPERS course_skills: {len(best)} courses, {len(found)} rows ({assumed} from assumed tools)")

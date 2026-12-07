@@ -118,5 +118,6 @@ CREATE TABLE stg.dim_role (
   domain         TEXT
 );
 
-INSERT INTO stg.dim_skill (skill_key, skill_name) VALUES (-1, 'Unknown') ON CONFLICT DO NOTHING;
-INSERT INTO stg.dim_role (role_key, role_name) VALUES (-1, 'Unknown') ON CONFLICT DO NOTHING;
+INSERT INTO stg.dim_skill (skill_key, skill_name, skill_level, skill_type, domain, parent_skill_name, aliases, weak_aliases, external_id)
+  VALUES (-1, 'Unknown', 'Not stated', 'Not stated', 'Not stated', 'Not stated', 'Not stated', 'Not stated', 'Not stated') ON CONFLICT DO NOTHING;
+INSERT INTO stg.dim_role (role_key, role_name, title_keywords, domain) VALUES (-1, 'Unknown', 'Not stated', 'Not stated') ON CONFLICT DO NOTHING;

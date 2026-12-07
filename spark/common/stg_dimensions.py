@@ -10,10 +10,19 @@ from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
 from common import config, postgres_sql
+from common.config import NOT_STATED
+
+
+def _stated(df, column):
+    """True when the column has a real value: not NULL and not the 'Not stated' of the cleaning."""
+    if df.schema[column].dataType.simpleString() == "string":
+        return F.col(column).isNotNull() & (F.col(column) != NOT_STATED)
+    return F.col(column).isNotNull()
 
 
 def _distinct(df, columns):
-    has_value = reduce(lambda a, b: a | b, [F.col(c).isNotNull() for c in columns])
+    # a row whose natural columns are all missing is not a dimension row: the fact points it at the Unknown row
+    has_value = reduce(lambda a, b: a | b, [_stated(df, c) for c in columns])
     return df.select(*columns).where(has_value).distinct()
 
 
@@ -22,14 +31,15 @@ def job_dimensions(jobs: DataFrame) -> dict:
     dim_job = (jobs.where(F.col("link").isNotNull())
                    .select("title", "link", "job_categories", "skills", "description", "responsibilities", "requirements")
                    .dropDuplicates(["link"])
-                   .withColumn("job_id", F.when(job_id != "", job_id)))
+                   .withColumn("job_id", F.when(job_id != "", job_id).otherwise(F.lit(NOT_STATED))))
 
     # "Egypt | Cairo | Maadi": country | region | city.  Two parts: the second is both city and region.
     dim_location = (_distinct(jobs.withColumnRenamed("location", "full_location"), ["full_location"])
                     .withColumn("_p", F.split("full_location", r"\s*\|\s*"))
-                    .withColumn("country", F.col("_p")[0])
-                    .withColumn("region", F.when(F.size("_p") >= 2, F.col("_p")[1]))
-                    .withColumn("city", F.when(F.size("_p") >= 3, F.col("_p")[2]).when(F.size("_p") == 2, F.col("_p")[1]))
+                    .withColumn("country", F.coalesce(F.col("_p")[0], F.lit(NOT_STATED)))
+                    .withColumn("region", F.coalesce(F.when(F.size("_p") >= 2, F.col("_p")[1]), F.lit(NOT_STATED)))
+                    .withColumn("city", F.coalesce(F.when(F.size("_p") >= 3, F.col("_p")[2])
+                                                    .when(F.size("_p") == 2, F.col("_p")[1]), F.lit(NOT_STATED)))
                     .drop("_p"))
 
     dates = None
@@ -57,13 +67,19 @@ def job_dimensions(jobs: DataFrame) -> dict:
 def university_dimensions(courses: DataFrame) -> dict:
     program_columns = ["program_code", "program_name", "program_total_credit_hours",
                        "program_total_credit_source", "program_compulsory_credits_computed"]
-    programs = (courses.where(F.col("program_id").isNotNull()).groupBy("program_id")
-                       .agg(*[F.max(c).alias(c) for c in program_columns],
-                            *[F.countDistinct(c).alias("_v_" + c) for c in program_columns]))
+    # max()/countDistinct() ignore NULL, so 'Not stated' is turned back into NULL first (it would win the max over a
+    # real name) and filled again after the aggregation
+    text_columns = ["program_code", "program_name", "program_total_credit_source"]
+    stated = courses.where(F.col("program_id").isNotNull())
+    for c in text_columns:
+        stated = stated.withColumn(c, F.when(F.col(c) != NOT_STATED, F.col(c)))
+    programs = (stated.groupBy("program_id")
+                      .agg(*[F.max(c).alias(c) for c in program_columns],
+                           *[F.countDistinct(c).alias("_v_" + c) for c in program_columns]))
     variants = programs.where(reduce(lambda a, b: a | b, [F.col("_v_" + c) > 1 for c in program_columns])).count()
     if variants:
         print(f"STG DIMS WARNING dim_program: {variants} program(s) have different values in different rows; the largest was kept.")
-    dim_program = programs.select("program_id", *program_columns)
+    dim_program = programs.select("program_id", *program_columns).fillna(NOT_STATED, subset=text_columns)
 
     return {
         "dim_university": _distinct(courses, ["university", "data_origin"]),

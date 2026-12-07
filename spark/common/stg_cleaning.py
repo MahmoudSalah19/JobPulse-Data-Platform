@@ -3,7 +3,9 @@ and returns a CleanResult with the cleaned DataFrame and the numbers that explai
 or turned into NULL. Rules that can change by team decision live in config/settings.yaml (section "cleaning").
 
 Rules that apply everywhere:
-    * Text is trimmed. A blank value becomes NULL.
+    * Text is trimmed. A blank value becomes NULL while the table is cleaned, and the NULL of a descriptive TEXT
+      column becomes "Not stated" as the LAST step (fill_not_stated), so the DWH holds no NULL text.
+      Numbers, dates and true/false stay NULL.
     * A number is the FIRST number found in the text ("3 hrs" -> 3, "2023-24" is handled by its own rule).
       Spark turns a failed cast into NULL without any error, so every NULL that was NOT blank in the file is counted
       in cast_failures. A non-zero count is printed by the load job.
@@ -19,6 +21,7 @@ from common import config
 
 # df: cleaned DataFrame | removed_null_key / removed_duplicates / conflicting_duplicates: row counts
 # cast_failures: {column: rows whose text was not blank but could not be converted}
+NOT_STATED = config.NOT_STATED
 CleanResult = namedtuple("CleanResult", "df removed_null_key removed_duplicates conflicting_duplicates cast_failures")
 
 PLACEHOLDERS = ("n/a", "na", "none", "null", "-", "?", "[null]", "not specified")
@@ -118,6 +121,12 @@ def _apply(src, spec):
     return cleaned, {k: int(v or 0) for k, v in failures.items() if v}
 
 
+def fill_not_stated(df, columns):
+    """NULL -> 'Not stated' in these TEXT columns. It runs AFTER _keep_best_per_key: that step keeps the row with the
+    most non-NULL columns, and a filled column would count as filled."""
+    return df.fillna(NOT_STATED, subset=columns)
+
+
 def _keep_best_per_key(df, keys):
     """One row per key. Rows with a NULL key are removed. Of several rows with the same key the most complete is kept.
     Returns (df, removed_null_key, removed_duplicates, conflicting_duplicates)."""
@@ -157,6 +166,8 @@ def clean_skill(raw):
     ]
     cleaned, failures = _apply(raw, spec)
     df, null_key, dups, conflicts = _keep_best_per_key(cleaned, ["skill_key"])
+    df = fill_not_stated(df, ["skill_level", "skill_type", "domain", "parent_skill_name", "aliases", "weak_aliases",
+                              "external_id"])
     return CleanResult(df, null_key, dups, conflicts, failures)
 
 
@@ -170,6 +181,7 @@ def clean_role(raw):
     ]
     cleaned, failures = _apply(raw, spec)
     df, null_key, dups, conflicts = _keep_best_per_key(cleaned, ["role_key"])
+    df = fill_not_stated(df, ["title_keywords", "domain"])
     return CleanResult(df, null_key, dups, conflicts, failures)
 
 
@@ -182,6 +194,7 @@ def clean_bridge_rules(raw):
     ]
     cleaned, failures = _apply(raw, spec)
     df, null_key, dups, conflicts = _keep_best_per_key(cleaned, ["rule_type", "rule_key"])
+    df = fill_not_stated(df, ["rule_value", "notes"])
     return CleanResult(df, null_key, dups, conflicts, failures)
 
 
@@ -243,6 +256,11 @@ def clean_university(raw):
     cleaned = cleaned.cache()
     rows = cleaned.count()
     unique = cleaned.dropDuplicates()
+    # not filled: university, program_id, course_code, course_name (they identify the row) and course_type (tested)
+    unique = fill_not_stated(unique, [
+        "faculty", "program_code", "program_name", "degree_level", "program_total_credit_source", "course_description",
+        "description_source", "requirement_group", "credit_source", "prerequisite_text", "prerequisite_code",
+        "prerequisite_source", "code_prefix", "source_file", "notes", "data_origin"])
     return CleanResult(unique, 0, rows - unique.count(), 0, failures)
 
 
@@ -296,6 +314,15 @@ def clean_jobs(raw):
     cleaned, failures = _apply(raw, spec)
     # link is unique in ODS already. A repeated or empty link here would mean something went wrong earlier.
     df, null_key, dups, conflicts = _keep_best_per_key(cleaned, ["link"])
+    # career_level and exp_level both hold the one level the DWH uses (career_level first), so that
+    # coalesce(career_level, exp_level) in the DWH join is never NULL and never hides a real exp_level.
+    level = F.coalesce(F.col("career_level"), F.col("exp_level"), F.lit(NOT_STATED))
+    df = df.withColumn("career_level", level).withColumn("exp_level", level)
+    # not filled: link (the key), run_id (the watermark) and the numbers, dates and salary_hidden
+    df = fill_not_stated(df, [
+        "title", "company", "company_link", "location", "posted", "logo", "badges", "years_exp", "tags", "search_query",
+        "education_level", "salary_currency", "salary_period", "job_categories", "skills", "work_types", "workplace",
+        "description", "responsibilities", "requirements", "requirements_list", "experience_band"])
     return CleanResult(df, null_key, dups, conflicts, failures)
 
 
