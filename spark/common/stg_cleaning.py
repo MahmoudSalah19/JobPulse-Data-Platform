@@ -149,6 +149,28 @@ def _keep_best_per_key(df, keys):
     return best, total - rows_with_key, rows_with_key - distinct_keys, conflicts
 
 
+def same_course_same_text(df):
+    """One course = one text. The same course code of a university appears once per program, and the rows can differ
+    only in what one of them left empty (a description, a prerequisite code). All rows of the course get the fullest
+    description (with its source) and the prerequisite code that exists, so the DWH makes ONE dim_course row for it
+    and the skills found for the course are not copied onto an empty twin. Runs before 'Not stated' is filled."""
+    course = Window.partitionBy("university", "course_code")
+    stated = F.length(F.coalesce(F.col("course_description"), F.lit("")))
+    best_text = F.max(F.struct(stated.alias("n"), F.col("course_description").alias("d"),
+                               F.col("description_source").alias("s"))).over(course)
+    best_prereq = F.max(F.struct(F.col("prerequisite_code").isNotNull().alias("n"),
+                                 F.col("prerequisite_code").alias("c"))).over(course)
+    has_key = F.col("university").isNotNull() & F.col("course_code").isNotNull()
+    return (df.withColumn("_t", best_text).withColumn("_p", best_prereq)
+              .withColumn("course_description", F.when(has_key & (F.col("_t.n") > 0), F.col("_t.d"))
+                          .otherwise(F.col("course_description")))
+              .withColumn("description_source", F.when(has_key & (F.col("_t.n") > 0), F.col("_t.s"))
+                          .otherwise(F.col("description_source")))
+              .withColumn("prerequisite_code", F.when(has_key & F.col("_p.n"), F.col("_p.c"))
+                          .otherwise(F.col("prerequisite_code")))
+              .drop("_t", "_p"))
+
+
 # ----------------------------------------------------------------------------- the five tables
 def clean_skill(raw):
     cfg = config.settings()["cleaning"]
@@ -255,7 +277,7 @@ def clean_university(raw):
     cleaned, failures = _apply(raw, spec)
     cleaned = cleaned.cache()
     rows = cleaned.count()
-    unique = cleaned.dropDuplicates()
+    unique = same_course_same_text(cleaned.dropDuplicates())
     # not filled: university, program_id, course_code, course_name (they identify the row) and course_type (tested)
     unique = fill_not_stated(unique, [
         "faculty", "program_code", "program_name", "degree_level", "program_total_credit_source", "course_description",

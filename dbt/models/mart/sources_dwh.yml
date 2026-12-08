@@ -9,47 +9,474 @@ sources:
       tags: [dwh]
     tables:
       - name: dim_job
+        description: 'Descriptive text of every scraped job ad (title, link, description, requirements). Facts reference it through `job_key`. Grain: One row per job ad (the Wuzzuf link is unique).'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load; incremental_load and stream add new jobs
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: job_key
+            description: Surrogate key (auto-number) used by the fact tables. Not meaningful by itself.
+          - name: job_id
+            description: Job id taken from the source file / scraper. Natural identifier of the ad.
+          - name: title
+            description: Job title exactly as the employer wrote it.
+          - name: link
+            description: 'URL of the ad on Wuzzuf. Unique: this is how the pipeline recognises a job it has already loaded.'
+          - name: job_categories
+            description: Wuzzuf categories of the ad, separated by ` | `.
+          - name: skills
+            description: Skills the employer *listed* on the ad, separated by ` | `. This is raw text; the cleaned and matched skills are in `fact_job_skill`.
+          - name: description
+            description: Free-text job description.
+          - name: responsibilities
+            description: Free-text responsibilities section. `Not stated` when the ad has none.
+          - name: requirements
+            description: Free-text requirements section. `Not stated` when the ad has none.
       - name: dim_company
+        description: 'The employers that posted jobs. Grain: One row per distinct company (name + link + logo).'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load; incremental_load and stream add new jobs
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: company_key
+            description: Surrogate key.
+          - name: company
+            description: Company name as shown on Wuzzuf.
+          - name: company_link
+            description: URL of the company page on Wuzzuf. `Not stated` if the company has no page.
+          - name: logo
+            description: URL of the company logo image. `Not stated` if none.
       - name: dim_location
+        description: 'Where a job is located (Egypt only). Grain: One row per distinct location string.'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load; incremental_load and stream add new jobs
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: location_key
+            description: Surrogate key.
+          - name: full_location
+            description: Location as scraped, e.g. `Egypt | Cairo | Maadi` (country | region | city). Unique.
+          - name: country
+            description: Country (always Egypt for real rows).
+          - name: city
+            description: City / district. When the source gives only two parts (e.g. `Egypt | Cairo`), the second part is stored as both city and region.
+          - name: region
+            description: Governorate / region, e.g. Cairo, Giza, Alexandria.
       - name: dim_applicant_level
+        description: 'The candidate profile a job asks for: education and experience level. Grain: One row per distinct combination of education level, experience level and experience band.'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load; incremental_load and stream add new jobs
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: applicant_key
+            description: Surrogate key.
+          - name: education_level
+            description: Minimum education requested (e.g. Bachelor's Degree). `Not stated` = the ad does not say.
+          - name: exp_level
+            description: 'Seniority label: Student, Entry Level, Experienced, Manager, Senior Management (= Wuzzuf career level; falls back to experience level).'
+          - name: experience_band
+            description: 'Years of experience as text, built from min/max years: `0 - 2`, `3 - 5`, `5+`, `Up to 3`. `Not stated` when no years are given. For maths use `fact_job_post.min_exp` / `max_exp`.'
       - name: dim_salary_terms
+        description: 'Whether a salary is shown and in which currency / period. The amounts themselves are in `fact_job_post`. Grain: One row per distinct (salary_hidden, currency, period).'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load; incremental_load and stream add new jobs
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: salary_key
+            description: Surrogate key. Most jobs point to the 'hidden salary' row.
+          - name: salary_hidden
+            description: TRUE = the employer did not publish a salary. FALSE = a salary range is published.
+          - name: salary_currency
+            description: 'ISO-style upper-case code: EGP, USD, EUR, CAD, SAR. `Not stated` when salary is hidden.'
+          - name: salary_period
+            description: 'Lower-case period the amount refers to: `per month`, `per day`, `per hour`. `Not stated` when salary is hidden.'
       - name: dim_work
+        description: 'Employment type and workplace mode of a job. Grain: One row per distinct (work_types, workplace).'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load; incremental_load and stream add new jobs
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: work_key
+            description: Surrogate key.
+          - name: work_types
+            description: 'One or more employment types separated by ` | `: Full Time, Part Time, Internship, Freelance Project.'
+          - name: workplace
+            description: On-site, Hybrid or Remote.
       - name: dim_date
+        description: 'Calendar table for posted, expiry, scrape and snapshot dates. Grain: One row per calendar day that appears in the data.'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load; incremental_load and stream add new jobs
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: date_key
+            description: Date written as the number YYYYMMDD, e.g. `20261204`. Readable without a join.
+          - name: full_date
+            description: The same date as a real `date`.
+          - name: year
+            description: Year.
+          - name: month
+            description: Month 1-12.
+          - name: day
+            description: Day of month.
       - name: dim_skill
+        description: 'The controlled skill vocabulary (286 skills). Both jobs and courses are matched against it, so jobs and courses speak the same language. Grain: One row per skill.'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load only (static data)
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: skill_key
+            description: Skill id from the bridge file (1-286); stable across reloads.
+          - name: skill_name
+            description: Canonical name, e.g. `Python`, `SQL`, `Communication`.
+          - name: skill_level
+            description: '`concept` (an idea, e.g. Machine Learning), `tool` (a product / language, e.g. Docker) or `soft` (soft skill).'
+          - name: skill_type
+            description: 'Finer type: programming language, framework, database, library, cloud, certification, soft skill, concept, tool...'
+          - name: domain
+            description: Subject area, e.g. data, web, security. Soft skills have domain `soft`.
+          - name: parent_skill_name
+            description: Broader skill this one belongs to (e.g. `Pandas` -> `Python`). `Not stated` = top level (no parent).
+          - name: aliases
+            description: Other spellings / phrases that count as this skill, separated by `;`. Used by the matcher.
+          - name: weak_aliases
+            description: Ambiguous phrases that only give a weak (0.6) match. `Not stated` = none.
+          - name: external_id
+            description: Reserved for an external taxonomy id (currently always `Not stated`).
       - name: dim_role
+        description: 'The 41 job roles used to group job ads (e.g. Data Engineer, Backend Developer). Grain: One row per role.'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load only (static data)
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: role_key
+            description: Role id (1-41); stable across reloads.
+          - name: role_name
+            description: Role name.
+          - name: title_keywords
+            description: Words in a job title that put the job into this role, separated by `;`.
+          - name: domain
+            description: 'Family of the role: software, data, ai, security, infrastructure, systems, business, management, design...'
       - name: dim_university
+        description: 'The universities whose curricula are loaded. Grain: One row per university.'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load only (static data)
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: university_key
+            description: Surrogate key.
+          - name: university
+            description: University name.
+          - name: data_origin
+            description: "`real` = curriculum collected from the university's published plan. `synthetic` = generated curriculum used to extend coverage. **Always keep this in mind before drawing conclusions about a specific university.**"
       - name: dim_faculty
+        description: 'Faculty (college) that gives the programs, with its degree level. Grain: One row per faculty name.'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load only (static data)
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: faculty_key
+            description: Surrogate key.
+          - name: faculty
+            description: Faculty name, e.g. Faculty of Computers and Information.
+          - name: degree_level
+            description: Degree awarded (Bachelor).
+          - name: duration_years
+            description: Length of the study in years (4).
       - name: dim_program
+        description: 'Academic programs (majors) such as Computer Science or Information Systems, per university. Grain: One row per program of a university (54 programs).'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load only (static data)
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: program_key
+            description: Program id from the program list (1-54); stable across reloads.
+          - name: program_code
+            description: 'Short code: CS, IS, IT, AI, SE, SCO, CSY.'
+          - name: program_name
+            description: Full program name.
+          - name: program_total_credit_hours
+            description: Credit hours needed to graduate. NULL if the source does not state it (a number stays NULL).
+          - name: program_total_credit_source
+            description: 'Where the number came from: `source document`, `synthetic (compulsory credits + required elective credits)` or `not stated in source`.'
+          - name: program_compulsory_credits_computed
+            description: Sum of credit hours of the compulsory courses, computed by the pipeline.
       - name: dim_course
+        description: 'Course catalogue: what each course is called and what it covers. Grain: One row per distinct (course code, name, description). The same course can be taught in many programs (see `fact_program_course`).'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load only (static data)
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: course_key
+            description: Surrogate key.
+          - name: course_code
+            description: Upper-case code without spaces, e.g. `CS101`.
+          - name: course_name
+            description: Official course title.
+          - name: course_description
+            description: Catalogue description used for skill matching. `Not stated` when the source has none.
+          - name: description_source
+            description: 'Where the description came from: `source document` (real plan), `synthetic`, `borrowed from same-named course: <University> <code>`, or `generated from course title (typical content; not from source document)`. Controls how much its skill matches are trusted (1.0 / 0.85 / 0.5).'
+          - name: prerequisite_code
+            description: Code of the prerequisite course. `Not stated` = none given.
+          - name: code_prefix
+            description: Letters of the code (CS, IS, MATH...), a quick way to group courses by department.
       - name: dim_term
+        description: 'Study term inside the curriculum (year and semester). Grain: One row per (year_level, semester).'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Standard
+            refresh: initial_load only (static data)
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: term_key
+            description: Surrogate key.
+          - name: year_level
+            description: Study year 1-4.
+          - name: semester
+            description: Semester number 1-8 counted over the whole degree (7 = first semester of year 4). NULL when the plan only gives the year.
       - name: fact_job_post
         columns:
-          - {name: job_key, tests: [not_null, unique]}
+          - name: job_post_id
+            description: Surrogate key of the row.
+          - name: job_key
+            description: '-> dim_job. Unique: one row per ad.'
+            tests: [not_null, unique]
+          - name: role_key
+            description: -> dim_role. `-1` = the title did not match any role.
+          - name: company_key
+            description: -> dim_company.
+          - name: location_key
+            description: -> dim_location.
+          - name: salary_key
+            description: -> dim_salary_terms.
+          - name: work_key
+            description: -> dim_work.
+          - name: applicant_key
+            description: -> dim_applicant_level.
+          - name: posted_date_key
+            description: '-> dim_date: day the employer posted the ad.'
+          - name: expired_date_key
+            description: '-> dim_date: day the ad expires.'
+          - name: scraped_date_key
+            description: '-> dim_date: day *our pipeline* collected the ad. Drives the incremental load and the gap snapshot.'
+          - name: vacancies
+            description: Number of open positions in the ad.
+          - name: applicants
+            description: Number of people who applied when the ad was scraped.
+          - name: min_exp
+            description: Minimum years of experience. NULL = not stated.
+          - name: max_exp
+            description: Maximum years of experience. NULL = open-ended or not stated.
+          - name: salary_min
+            description: Lower end of the published salary, in the currency / period of `salary_key`. NULL when hidden (most jobs).
+          - name: salary_max
+            description: Upper end of the published salary. NULL when hidden.
+        description: 'The job-posting fact table: every job ad with its numbers (vacancies, applicants, salary, experience) and keys to all descriptions. Grain: One row per job ad.'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Certified
+            refresh: initial_load; incremental_load and stream add new jobs
+            owner: JobPulse team
+            classification: Public
       - name: fact_job_skill
         columns:
+          - name: job_skill_key
+            description: Surrogate key.
+          - name: job_key
+            description: -> dim_job.
+          - name: skill_key
+            description: -> dim_skill.
           - name: match_strength
+            description: 'Confidence that the job really asks for the skill: `1.00` = in the title or in the skills list the employer wrote; `0.80` = found in requirements / description; `0.60` = weak (ambiguous) phrase. Matches below 0.50 are discarded.'
             tests:
               - not_null
+        description: 'Which skills each job ad asks for, and how sure we are. Grain: One row per (job, skill).'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Certified
+            refresh: initial_load; incremental_load and stream add new jobs
+            owner: JobPulse team
+            classification: Public
       - name: fact_program_course
         columns:
+          - name: program_course_id
+            description: Surrogate key.
+          - name: university_key
+            description: -> dim_university.
+          - name: faculty_key
+            description: -> dim_faculty.
+          - name: term_key
+            description: -> dim_term.
+          - name: program_key
+            description: -> dim_program.
+          - name: course_key
+            description: -> dim_course.
+          - name: curriculum_year
+            description: Year of the study plan (bylaw), e.g. 2023.
           - name: course_type
+            description: '`compulsory` (must pass), `elective` (student chooses) or `project` (graduation / capstone).'
             tests:
               - accepted_values: {values: [compulsory, elective, project]}
+          - name: requirement_group
+            description: 'Group of the study plan the course belongs to: `university_mandatory`, `faculty_basic_computing`, `faculty_math_basic`, `program_mandatory`, `program_elective`, `college_elective_1/2`, `general_elective`...'
+          - name: credit_hours
+            description: Credit hours of the course. 0 for non-credit courses.
+          - name: lecture_hours
+            description: Weekly lecture hours. NULL = not stated.
+          - name: lab_hours
+            description: Weekly lab / tutorial hours. NULL = not stated.
+        description: "The curriculum: which course is taught in which program, term and year, with its type and hours. Grain: One row per course placement in a program's plan."
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Certified
+            refresh: initial_load only (static data)
+            owner: JobPulse team
+            classification: Public
       - name: fact_course_skill
         columns:
+          - name: course_skill_key
+            description: Surrogate key.
+          - name: course_key
+            description: -> dim_course.
+          - name: skill_key
+            description: -> dim_skill.
           - name: match_strength
+            description: Confidence that the course teaches the skill, 0.30-1.00. It is highest when the skill is in the course *name*, lower when found only in the description, and reduced further when the description was borrowed (x0.85) or generated (x0.5).
             tests:
               - not_null
+        description: 'Which skills each course teaches, and how sure we are. Grain: One row per (course, skill).'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Certified
+            refresh: initial_load only (static data)
+            owner: JobPulse team
+            classification: Public
       - name: fact_program_role
         columns:
+          - name: program_role_key
+            description: Surrogate key.
+          - name: program_key
+            description: -> dim_program.
+          - name: role_key
+            description: -> dim_role.
+          - name: data_fit
+            description: Overall fit 0-1 = 0.7 x concept_fit + 0.3 x tool_fit. NULL when the role had too few jobs (see fit_source).
+          - name: concept_fit
+            description: '0-1: how much of the *concepts* the market asks for this role the program teaches (weighted by how distinctive each skill is for the role).'
+          - name: tool_fit
+            description: '0-1: the same for *tools* (languages, frameworks, products).'
+          - name: jobs_in_role
+            description: Number of job ads of the role the fit is based on.
           - name: relevance
+            description: 'Label from data_fit: `primary` (>= 0.50), `secondary` (>= 0.40), `weak`, `unknown` (no data and no prior).'
             tests:
               - accepted_values: {values: [primary, secondary, weak, unknown]}
           - name: fit_source
+            description: '`data` = computed from job ads. `manual_prior` = role has fewer than 8 jobs, so a hand-set expectation by program family is used instead and the fit columns are NULL.'
             tests:
               - accepted_values: {values: [data, manual_prior]}
+        description: 'How well each program prepares students for each job role. Answers: *which roles is this program a good fit for?* Grain: One row per (program, role): 54 programs x 41 roles.'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Certified
+            refresh: initial_load; incremental_load and stream add new jobs
+            owner: JobPulse team
+            classification: Public
       - name: fact_skill_gap
         columns:
+          - name: skill_gap_key
+            description: Surrogate key.
+          - name: program_key
+            description: -> dim_program.
+          - name: role_key
+            description: -> dim_role.
+          - name: skill_key
+            description: -> dim_skill.
+          - name: snapshot_date_key
+            description: '-> dim_date: the day this analysis reflects (latest scrape day). Always filter on the latest one.'
+          - name: jobs_requesting
+            description: How many jobs of the role ask for the skill.
+          - name: demand_pct
+            description: Percent of the role's jobs that ask for the skill (0-100).
+          - name: coverage_weight
+            description: '0-1: how strongly the program teaches the skill = best course of `match_strength x course-type factor` (compulsory 1.0, elective 0.6, project 0.3). 0 = not taught.'
+          - name: course_count
+            description: Number of the program's courses that teach the skill.
+          - name: gap_score
+            description: '`demand_pct x (1 - coverage_weight)`, 0-100. High = the market wants it a lot and the program teaches it little. Use it to rank.'
           - name: gap_status
+            description: '`covered` (coverage >= 0.6), `partial` (0 < coverage < 0.6), `gap` (not taught).'
             tests:
               - accepted_values: {values: [gap, partial, covered]}
+          - name: low_sample
+            description: 'TRUE when the role has fewer than 8 jobs: percentages are unreliable.'
+          - name: has_primary_evidence
+            description: TRUE when at least one teaching course matched the skill with strength >= 0.5 (solid evidence, not only a weak guess).
+        description: 'The core analytical table. For a program and a role it compares **what the market asks** (jobs) with **what the program teaches** (courses), skill by skill. Grain: One row per (program, role, skill, snapshot day). Only roles that are *primary* or *secondary* for the program are stored. A new snapshot is added for each scraping day.'
+        config:
+          meta:
+            layer: Gold (DWH)
+            trust: Certified
+            refresh: initial_load; incremental_load and stream add new jobs
+            owner: JobPulse team
+            classification: Public
+    description: 'Gold layer: the star schema in database jobpulse_dwh, schema dwh. 14 dimensions (each with an Unknown row, key -1) and 6 facts.'

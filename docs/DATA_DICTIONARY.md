@@ -332,7 +332,7 @@ select program_key, program_code, program_name from dwh.dim_program where progra
 **What it is.** Course catalogue: what each course is called and what it covers.
 
 - **One row =** One row per distinct (course code, name, description). The same course can be taught in many programs (see `fact_program_course`).
-- **Rows in the current build:** 1,659
+- **Rows in the current build:** 1,606
 - **Connects to:** `fact_program_course.course_key`, `fact_course_skill.course_key`
 
 
@@ -550,7 +550,7 @@ select course_type, count(*), sum(credit_hours) from dwh.fact_program_course whe
 **What it is.** Which skills each course teaches, and how sure we are.
 
 - **One row =** One row per (course, skill).
-- **Rows in the current build:** 3,403
+- **Rows in the current build:** 3,296
 - **Connects to:** dim_course, dim_skill
 
 

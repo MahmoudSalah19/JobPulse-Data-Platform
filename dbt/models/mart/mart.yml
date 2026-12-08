@@ -3,52 +3,449 @@ version: 2
 models:
   - name: mart_job_postings
     columns:
-      - {name: job_post_id, tests: [unique, not_null]}
-      - {name: job_key, tests: [unique, not_null]}
-      - {name: title, tests: [not_null]}
+      - name: job_post_id
+        description: Row id.
+        tests: [unique, not_null]
+      - name: job_key
+        description: Job id (internal).
+        tests: [unique, not_null]
+      - name: job_id
+        description: Source job id.
+      - name: title
+        description: Job title.
+        tests: [not_null]
+      - name: link
+        description: Wuzzuf URL.
+      - name: job_categories
+        description: Wuzzuf categories (` | ` separated).
+      - name: listed_skills
+        description: Skills the employer listed (raw text).
+      - name: role_name
+        description: Role the job was classified into. `Unknown` if none matched.
+      - name: role_domain
+        description: Role family. `Not stated` when the role is unknown.
+      - name: has_role
+        description: FALSE when the job could not be classified into a role.
+      - name: company
+        description: Employer.
+      - name: company_link
+        description: Company page URL.
+      - name: full_location
+        description: Full location text.
+      - name: country
+        description: Country.
+      - name: region
+        description: Governorate.
+      - name: city
+        description: City / district.
+      - name: work_types
+        description: Employment type(s).
+      - name: workplace
+        description: On-site / Hybrid / Remote.
+      - name: education_level
+        description: Required education. `Not stated` = the ad does not say.
+      - name: exp_level
+        description: Seniority label.
+      - name: experience_band
+        description: Years of experience as text. `Not stated` if none given.
+      - name: min_exp
+        description: Min years.
+      - name: max_exp
+        description: Max years. NULL = open.
+      - name: vacancies
+        description: Open positions.
+      - name: applicants
+        description: Applicants so far.
+      - name: salary_shown
+        description: TRUE if a salary range is published (about 12% of jobs).
+      - name: salary_currency
+        description: Currency. `Not stated` if hidden.
+      - name: salary_period
+        description: Period. `Not stated` if hidden.
+      - name: salary_min
+        description: Lower end. NULL if hidden.
+      - name: salary_max
+        description: Upper end. NULL if hidden.
+      - name: posted_date
+        description: Posting date.
+      - name: expires_date
+        description: Expiry date.
+      - name: scraped_date
+        description: Day the job was collected.
+      - name: skills_count
+        description: Number of matched skills (see fact_job_skill).
+    description: 'A readable job list: every job ad with role, company, place, work mode, experience, salary and dates. **Start here for any question about the job market.** Grain: One row per job ad.'
+    config:
+      meta:
+        layer: Marts (dbt views)
+        trust: Certified
+        refresh: Always current (view over the DWH); recreated by dbt_run_mart after every load
+        owner: JobPulse team
+        classification: Public
   - name: mart_role_demand
     columns:
-      - {name: role_key, tests: [unique, not_null]}
-      - {name: role_name, tests: [not_null]}
+      - name: role_key
+        description: Role id.
+        tests: [unique, not_null]
+      - name: role_name
+        description: Role.
+        tests: [not_null]
+      - name: role_domain
+        description: Role family.
+      - name: jobs
+        description: Number of job ads in the role.
+      - name: share_of_all_jobs_pct
+        description: The role's share of all scraped jobs, in %.
+      - name: low_sample
+        description: 'TRUE when jobs < 8: do not trust averages.'
+      - name: avg_applicants
+        description: Average applicants per job. NULL if no jobs.
+      - name: avg_vacancies
+        description: Average vacancies per job.
+      - name: jobs_with_salary
+        description: How many of the role's jobs publish a salary.
+      - name: avg_salary_min
+        description: Average lower salary of jobs that publish one. **Mixes currencies / periods** - use `mart_job_postings` with a currency filter for real pay analysis.
+      - name: avg_salary_max
+        description: Average upper salary (same warning).
+    description: 'Market size per role: how many jobs, how competitive, what it pays. Grain: One row per role (roles with no job are kept with jobs = 0).'
+    config:
+      meta:
+        layer: Marts (dbt views)
+        trust: Certified
+        refresh: Always current (view over the DWH); recreated by dbt_run_mart after every load
+        owner: JobPulse team
+        classification: Public
   - name: mart_skill_demand
     columns:
-      - {name: role_name, tests: [not_null]}
-      - {name: skill_name, tests: [not_null]}
+      - name: role_key
+        description: Role id.
+      - name: role_name
+        description: Role.
+        tests: [not_null]
+      - name: skill_key
+        description: Skill id.
+      - name: skill_name
+        description: Skill.
+        tests: [not_null]
+      - name: skill_level
+        description: concept / tool / soft.
+      - name: skill_type
+        description: Finer type (language, framework, database...).
+      - name: domain
+        description: Subject area.
+      - name: parent_skill_name
+        description: Broader skill. `Not stated` = top level.
+      - name: is_soft
+        description: TRUE for soft skills (hide them in technical analysis).
+      - name: jobs_requesting
+        description: Jobs of the role asking for the skill.
+      - name: jobs_in_role
+        description: All jobs of the role.
       - name: demand_pct
+        description: '`jobs_requesting / jobs_in_role` in %.'
         tests:
           - not_null
+      - name: avg_match_strength
+        description: Average confidence of the matches (0.6-1.0).
+      - name: low_sample
+        description: TRUE when the role has fewer than 8 jobs.
+    description: 'Which skills the market asks for, per role. Answers: *what do I need to learn to become a X?* Grain: One row per (role, skill) with at least one job.'
+    config:
+      meta:
+        layer: Marts (dbt views)
+        trust: Certified
+        refresh: Always current (view over the DWH); recreated by dbt_run_mart after every load
+        owner: JobPulse team
+        classification: Public
   - name: mart_course_catalog
     columns:
-      - {name: program_course_id, tests: [unique, not_null]}
-      - {name: university, tests: [not_null]}
+      - name: program_course_id
+        description: Row id.
+        tests: [unique, not_null]
+      - name: course_key
+        description: Course id.
+      - name: program_key
+        description: Program id.
+      - name: program_code
+        description: CS, IS...
+      - name: program_name
+        description: Program name.
+      - name: university
+        description: University name.
+        tests: [not_null]
+      - name: data_origin
+        description: '`real` or `synthetic` curriculum.'
+      - name: is_synthetic
+        description: TRUE if the curriculum is synthetic.
+      - name: faculty
+        description: Faculty name.
+      - name: degree_level
+        description: Bachelor.
+      - name: duration_years
+        description: Study years.
+      - name: year_level
+        description: Study year 1-4.
+      - name: semester
+        description: Semester 1-8. NULL if the plan gives only the year.
+      - name: course_code
+        description: Course code.
+      - name: course_name
+        description: Course title.
+      - name: description_source
+        description: Where the description came from (source document / synthetic / borrowed / generated).
+      - name: prerequisite_code
+        description: Prerequisite course code. `Not stated` = none given.
+      - name: code_prefix
+        description: Department letters of the code.
+      - name: curriculum_year
+        description: Study-plan year.
       - name: course_type
+        description: compulsory / elective / project.
         tests:
           - accepted_values: {values: [compulsory, elective, project]}
+      - name: requirement_group
+        description: Plan group, e.g. `program_mandatory`, `program_elective`, `university_mandatory`.
+      - name: credit_hours
+        description: Credit hours.
+      - name: lecture_hours
+        description: Lecture hours/week.
+      - name: lab_hours
+        description: Lab hours/week.
+      - name: skills_count
+        description: Number of skills the course teaches (0 = no skill detected).
+      - name: avg_match_strength
+        description: Average confidence of those skills (0.3-1). NULL when skills_count = 0.
+    description: 'A readable course list: every course of every program with its university, term, type, hours and how many skills it teaches. **Start here for any question about curricula.** Grain: One row per course placement in a program (same grain as `fact_program_course`).'
+    config:
+      meta:
+        layer: Marts (dbt views)
+        trust: Certified
+        refresh: Always current (view over the DWH); recreated by dbt_run_mart after every load
+        owner: JobPulse team
+        classification: Public
   - name: mart_program_skill_coverage
     columns:
-      - {name: program_name, tests: [not_null]}
-      - {name: skill_name, tests: [not_null]}
-      - {name: coverage_weight, tests: [not_null]}
+      - name: program_key
+        description: Program id.
+      - name: program_code
+        description: CS, IS...
+      - name: program_name
+        description: Program name.
+        tests: [not_null]
+      - name: university
+        description: University.
+      - name: data_origin
+        description: real / synthetic.
+      - name: skill_key
+        description: Skill id.
+      - name: skill_name
+        description: Skill.
+        tests: [not_null]
+      - name: skill_level
+        description: concept / tool / soft.
+      - name: domain
+        description: Subject area.
+      - name: is_soft
+        description: TRUE for soft skills.
+      - name: coverage_weight
+        description: 0-1 strength of teaching = best course of match x type factor (compulsory 1.0, elective 0.6, project 0.3). >= 0.6 counts as *covered*.
+        tests: [not_null]
+      - name: course_count
+        description: Courses of the program teaching the skill.
+      - name: has_primary_evidence
+        description: TRUE if some course matched with strength >= 0.5.
+    description: 'What each program teaches, per skill. The university side of the gap analysis. Grain: One row per (program, skill taught by at least one course).'
+    config:
+      meta:
+        layer: Marts (dbt views)
+        trust: Certified
+        refresh: Always current (view over the DWH); recreated by dbt_run_mart after every load
+        owner: JobPulse team
+        classification: Public
   - name: mart_program_role_fit
     columns:
-      - {name: program_role_key, tests: [unique, not_null]}
+      - name: program_role_key
+        description: Row id.
+        tests: [unique, not_null]
+      - name: program_key
+        description: Program id.
+      - name: program_code
+        description: CS, IS...
+      - name: program_name
+        description: Program name.
+      - name: university
+        description: University.
+      - name: data_origin
+        description: real / synthetic.
+      - name: role_key
+        description: Role id.
+      - name: role_name
+        description: Role.
+      - name: role_domain
+        description: Role family.
+      - name: data_fit
+        description: Overall fit 0-1. NULL if fit_source = manual_prior.
+      - name: concept_fit
+        description: Concept part of the fit.
+      - name: tool_fit
+        description: Tool part of the fit.
+      - name: jobs_in_role
+        description: Jobs the fit is based on.
       - name: relevance
+        description: primary / secondary / weak / unknown.
         tests:
           - accepted_values: {values: [primary, secondary, weak, unknown]}
+      - name: fit_source
+        description: '`data` or `manual_prior` (role with < 8 jobs).'
+    description: 'Which roles each program fits best. Grain: One row per (program, role).'
+    config:
+      meta:
+        layer: Marts (dbt views)
+        trust: Certified
+        refresh: Always current (view over the DWH); recreated by dbt_run_mart after every load
+        owner: JobPulse team
+        classification: Public
   - name: mart_skill_gap
     columns:
-      - {name: skill_gap_key, tests: [unique, not_null]}
-      - {name: is_latest_snapshot, tests: [not_null]}
-      - {name: program_name, tests: [not_null]}
-      - {name: role_name, tests: [not_null]}
-      - {name: skill_name, tests: [not_null]}
-      - name: gap_status
-        tests:
-          - accepted_values: {values: [gap, partial, covered]}
+      - name: skill_gap_key
+        description: Row id.
+        tests: [unique, not_null]
+      - name: snapshot_date_key
+        description: Snapshot day as YYYYMMDD.
+      - name: snapshot_date
+        description: Snapshot day.
+      - name: program_key
+        description: Program id.
+      - name: program_code
+        description: CS, IS...
+      - name: program_name
+        description: Program name.
+        tests: [not_null]
+      - name: university
+        description: University.
+      - name: data_origin
+        description: real / synthetic.
+      - name: role_key
+        description: Role id.
+      - name: role_name
+        description: Role.
+        tests: [not_null]
       - name: role_relevance
+        description: 'How well the role fits the program: `primary` or `secondary`.'
         tests:
           - accepted_values: {values: [primary, secondary, weak, unknown]}
+      - name: skill_key
+        description: Skill id.
+      - name: skill_name
+        description: Skill.
+        tests: [not_null]
+      - name: skill_level
+        description: concept / tool / soft.
+      - name: domain
+        description: Subject area.
+      - name: is_soft
+        description: TRUE for soft skills. Filter `not is_soft` for technical gaps.
+      - name: jobs_requesting
+        description: Jobs of the role asking for the skill.
+      - name: demand_pct
+        description: "% of the role's jobs asking for the skill."
+      - name: coverage_weight
+        description: 0-1 strength the program teaches the skill.
+      - name: course_count
+        description: Courses teaching it.
+      - name: gap_score
+        description: '`demand_pct x (1 - coverage_weight)`. Bigger = bigger gap.'
+      - name: gap_status
+        description: covered / partial / gap.
+        tests:
+          - accepted_values: {values: [gap, partial, covered]}
+      - name: low_sample
+        description: TRUE if the role has < 8 jobs.
+      - name: has_primary_evidence
+        description: TRUE if a course teaches it with solid evidence.
+      - name: is_latest_snapshot
+        description: TRUE for the newest snapshot. **Always filter on it** or the numbers repeat once per snapshot day.
+        tests: [not_null]
+      - name: gap_rank
+        description: 1 = biggest gap of that program + role (within one snapshot).
+    description: '**The main table for the dashboard.** For a program and a role: what the market asks, what is taught, and how big the gap is, ranked. Grain: One row per (snapshot day, program, role, skill). Only primary / secondary roles of the program.'
+    config:
+      meta:
+        layer: Marts (dbt views)
+        trust: Certified
+        refresh: Always current (view over the DWH); recreated by dbt_run_mart after every load
+        owner: JobPulse team
+        classification: Public
   - name: mart_program_summary
     columns:
-      - {name: program_key, tests: [unique, not_null]}
-      - {name: university, tests: [not_null]}
+      - name: program_key
+        description: Program id.
+        tests: [unique, not_null]
+      - name: program_code
+        description: CS, IS...
+      - name: program_name
+        description: Program name.
+      - name: university
+        description: University.
+        tests: [not_null]
+      - name: data_origin
+        description: real / synthetic.
+      - name: faculty
+        description: Faculty.
+      - name: degree_level
+        description: Bachelor.
+      - name: program_total_credit_hours
+        description: Credits to graduate. NULL if unknown.
+      - name: courses
+        description: Number of distinct courses.
+      - name: credit_hours_total
+        description: Sum of credit hours of all courses in the plan (includes electives).
+      - name: compulsory_courses
+        description: Number of compulsory courses.
+      - name: skills_covered
+        description: Technical skills taught well (coverage >= 0.6).
+      - name: skills_partly_covered
+        description: Technical skills taught weakly (coverage < 0.6).
+      - name: primary_roles
+        description: Roles with relevance `primary`.
+      - name: secondary_roles
+        description: Roles with relevance `secondary`.
+      - name: gap_skills
+        description: Distinct technical skills the market asks for that the program does not teach (latest snapshot).
+      - name: avg_gap_score
+        description: Average gap score of technical skills, latest snapshot. Lower is better.
+    description: 'One-line profile of each program: size, how many skills it covers, how many roles it fits, how big its gaps are. Good for comparing universities. Grain: One row per program.'
+    config:
+      meta:
+        layer: Marts (dbt views)
+        trust: Certified
+        refresh: Always current (view over the DWH); recreated by dbt_run_mart after every load
+        owner: JobPulse team
+        classification: Public
+  - name: int_program
+    description: 'Helper view: one row per program with its university, faculty and credit info. Other marts join it. You normally do not query it directly. Helper view used by the marts; not meant for reports.'
+    config:
+      meta:
+        layer: Marts (dbt views)
+        trust: Internal
+        refresh: Always current (view)
+        owner: JobPulse team
+        classification: Public
+    columns:
+      - name: program_key
+        description: Program id.
+      - name: program_code
+        description: CS, IS, IT...
+      - name: program_name
+        description: Program name.
+      - name: university
+        description: University name.
+      - name: data_origin
+        description: real / synthetic.
+      - name: faculty
+        description: Faculty name.
+      - name: degree_level
+        description: Bachelor.
+      - name: program_total_credit_hours
+        description: Credits to graduate.

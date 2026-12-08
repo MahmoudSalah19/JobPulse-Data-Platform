@@ -1,0 +1,21 @@
+version: 2
+
+exposures:
+  - name: jobpulse_power_bi_report
+    label: JobPulse Power BI report
+    type: dashboard
+    maturity: medium
+    description: >
+      The Power BI report that compares university programs with the job market.
+      It reads only the mart views.
+    owner:
+      name: JobPulse team
+    depends_on:
+      - ref('mart_skill_gap')
+      - ref('mart_program_summary')
+      - ref('mart_program_role_fit')
+      - ref('mart_program_skill_coverage')
+      - ref('mart_course_catalog')
+      - ref('mart_job_postings')
+      - ref('mart_role_demand')
+      - ref('mart_skill_demand')

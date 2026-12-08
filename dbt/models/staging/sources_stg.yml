@@ -11,88 +11,540 @@ sources:
     tables:
       - name: obt_job
         columns:
-          - name: link
-            tests: [unique, not_null]
           - name: title
+            description: Job title exactly as the employer wrote it.
             tests: [not_null]
+          - name: link
+            description: 'URL of the ad on Wuzzuf. Unique: this is how the pipeline recognises a job it has already loaded.'
+            tests: [unique, not_null]
+          - name: company
+            description: Company name as shown on Wuzzuf.
+          - name: company_link
+            description: URL of the company page on Wuzzuf. `Not stated` if the company has no page.
+          - name: location
+            description: Location text as scraped (country | region | city).
+          - name: posted
+            description: Relative posting text from the ad, e.g. "3 days ago".
+          - name: logo
+            description: URL of the company logo image. `Not stated` if none.
+          - name: badges
+            description: Badges shown on the ad (e.g. urgent, easy apply), separated by " | ".
+          - name: exp_level
+            description: 'Seniority label: Student, Entry Level, Experienced, Manager, Senior Management (= Wuzzuf career level; falls back to experience level).'
+          - name: years_exp
+            description: Experience requirement as text, e.g. "3 - 5 Yrs of Exp".
+          - name: tags
+            description: Wuzzuf tags of the ad, separated by " | ".
+          - name: search_query
+            description: The search term the scraper used when it found the ad.
+          - name: scraped_at
+            description: Timestamp when the scraper collected the ad.
+          - name: run_id
+            description: Id of the scraper run (YYYYMMDD-HHMMSS, Africa/Cairo). NULL for rows loaded from the one-big-table.
+          - name: posted_at
+            description: Date and time the employer posted the ad.
+          - name: expires_at
+            description: Date and time the ad expires.
+          - name: vacancies
+            description: Number of open positions in the ad.
+          - name: applicants
+            description: Number of people who applied when the ad was scraped.
+          - name: min_exp
+            description: Minimum years of experience. NULL = not stated.
+          - name: max_exp
+            description: Maximum years of experience. NULL = open-ended or not stated.
+          - name: career_level
+            description: Career level required (e.g. Entry Level, Experienced). Same value as exp_level.
+          - name: education_level
+            description: Minimum education requested (e.g. Bachelor's Degree). `Not stated` = the ad does not say.
+          - name: salary_hidden
+            description: TRUE = the employer did not publish a salary. FALSE = a salary range is published.
+          - name: salary_min
+            description: Lower end of the published salary, in the currency / period of `salary_key`. NULL when hidden (most jobs).
+          - name: salary_max
+            description: Upper end of the published salary. NULL when hidden.
+          - name: salary_currency
+            description: 'ISO-style upper-case code: EGP, USD, EUR, CAD, SAR. `Not stated` when salary is hidden.'
+          - name: salary_period
+            description: 'Lower-case period the amount refers to: `per month`, `per day`, `per hour`. `Not stated` when salary is hidden.'
+          - name: job_categories
+            description: Wuzzuf categories of the ad, separated by ` | `.
+          - name: skills
+            description: Skills the employer *listed* on the ad, separated by ` | `. This is raw text; the cleaned and matched skills are in `fact_job_skill`.
+          - name: work_types
+            description: 'One or more employment types separated by ` | `: Full Time, Part Time, Internship, Freelance Project.'
+          - name: workplace
+            description: On-site, Hybrid or Remote.
+          - name: description
+            description: Free-text job description.
+          - name: responsibilities
+            description: Free-text responsibilities section. `Not stated` when the ad has none.
+          - name: requirements
+            description: Free-text requirements section. `Not stated` when the ad has none.
+          - name: requirements_list
+            description: Requirements as a list of items, separated by " | ".
+          - name: experience_band
+            description: 'Years of experience as text, built from min/max years: `0 - 2`, `3 - 5`, `5+`, `Up to 3`. `Not stated` when no years are given. For maths use `fact_job_post.min_exp` / `max_exp`.'
+        description: One job ad, cleaned and typed from ods.obt_job. Duplicates and rows without a link are removed; missing text is "Not stated".
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: obt_university
         columns:
           - name: university
+            description: University name.
             tests: [not_null]
+          - name: faculty
+            description: Faculty name, e.g. Faculty of Computers and Information.
           - name: program_id
+            description: Id of the program in the source file (1-54). Natural key of the program.
             tests: [not_null]
+          - name: program_code
+            description: 'Short code: CS, IS, IT, AI, SE, SCO, CSY.'
+          - name: program_name
+            description: Full program name.
+          - name: curriculum_year
+            description: Year of the study plan (bylaw), e.g. 2023.
+          - name: degree_level
+            description: Degree awarded (Bachelor).
+          - name: duration_years
+            description: Length of the study in years (4).
+          - name: program_total_credit_hours
+            description: Credit hours needed to graduate. NULL if the source does not state it (a number stays NULL).
+          - name: program_total_credit_source
+            description: 'Where the number came from: `source document`, `synthetic (compulsory credits + required elective credits)` or `not stated in source`.'
+          - name: program_compulsory_credits_computed
+            description: Sum of credit hours of the compulsory courses, computed by the pipeline.
           - name: course_code
+            description: Upper-case code without spaces, e.g. `CS101`.
             tests: [not_null]
+          - name: course_name
+            description: Official course title.
+          - name: course_description
+            description: Catalogue description used for skill matching. `Not stated` when the source has none.
+          - name: description_source
+            description: 'Where the description came from: `source document` (real plan), `synthetic`, `borrowed from same-named course: <University> <code>`, or `generated from course title (typical content; not from source document)`. Controls how much its skill matches are trusted (1.0 / 0.85 / 0.5).'
           - name: course_type
+            description: '`compulsory` (must pass), `elective` (student chooses) or `project` (graduation / capstone).'
             tests:
               - accepted_values: {values: [compulsory, elective, project]}
+          - name: requirement_group
+            description: 'Group of the study plan the course belongs to: `university_mandatory`, `faculty_basic_computing`, `faculty_math_basic`, `program_mandatory`, `program_elective`, `college_elective_1/2`, `general_elective`...'
+          - name: semester
+            description: Semester number 1-8 counted over the whole degree (7 = first semester of year 4). NULL when the plan only gives the year.
+          - name: year_level
+            description: Study year 1-4.
+          - name: credit_hours
+            description: Credit hours of the course. 0 for non-credit courses.
+          - name: credit_source
+            description: 'Where the credit hours come from: source (published) or generated.'
+          - name: lecture_hours
+            description: Weekly lecture hours. NULL = not stated.
+          - name: lab_hours
+            description: Weekly lab / tutorial hours. NULL = not stated.
+          - name: prerequisite_text
+            description: Prerequisite courses as text. "Not stated" when none.
+          - name: prerequisite_code
+            description: Code of the prerequisite course. `Not stated` = none given.
+          - name: prerequisite_source
+            description: 'Where the prerequisite text comes from: source or generated.'
+          - name: code_prefix
+            description: Letters of the code (CS, IS, MATH...), a quick way to group courses by department.
+          - name: source_file
+            description: Document the row was collected from. NULL for generated rows.
+          - name: source_page
+            description: Page of that document. NULL for generated rows.
+          - name: notes
+            description: Free-text note about the row.
+          - name: data_origin
+            description: "`real` = curriculum collected from the university's published plan. `synthetic` = generated curriculum used to extend coverage. **Always keep this in mind before drawing conclusions about a specific university.**"
+        description: One course in a program study plan, cleaned from ods.obt_university (exact duplicates removed).
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: bridge_rules
         columns:
           - name: rule_type
+            description: Kind of rule (for example matching, text_cleaning, program_role_prior).
             tests: [not_null]
           - name: rule_key
+            description: Name of the rule or parameter within its type.
             tests: [not_null]
+          - name: rule_value
+            description: Value of the rule or parameter.
+          - name: notes
+            description: Free-text note about the row.
+        description: Matching parameters and rules (min_match_strength, tool_assumption, program_role_prior, ...). Read by the matching and by fact_program_role.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: load_audit
         columns:
-          - {name: stg_table, tests: [unique, not_null]}
-
-      # dimensions of the data: the natural key of each is also a UNIQUE constraint in the table (dim_course: singular test)
+          - name: stg_table
+            description: Name of the STG table this audit row describes.
+            tests: [unique, not_null]
+          - name: ods_table
+            description: ODS table it was loaded from.
+          - name: ods_rows
+            description: Rows in the ODS table.
+          - name: removed_null_key
+            description: Rows removed because the key was empty.
+          - name: removed_duplicates
+            description: Rows removed as duplicates.
+          - name: stg_rows
+            description: Rows in the STG table after cleaning.
+          - name: keep_where
+            description: Filter applied while loading, if any.
+          - name: loaded_at
+            description: When the table was loaded.
+        description: 'One row per STG table: rows in ODS, rows removed (no key / duplicate) and rows in STG. Proves that no row is lost silently.'
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: dim_job
         columns:
-          - {name: link, tests: [unique, not_null]}
+          - name: job_id
+            description: Job id taken from the source file / scraper. Natural identifier of the ad.
+          - name: title
+            description: Job title exactly as the employer wrote it.
+          - name: link
+            description: 'URL of the ad on Wuzzuf. Unique: this is how the pipeline recognises a job it has already loaded.'
+            tests: [unique, not_null]
+          - name: job_categories
+            description: Wuzzuf categories of the ad, separated by ` | `.
+          - name: skills
+            description: Skills the employer *listed* on the ad, separated by ` | `. This is raw text; the cleaned and matched skills are in `fact_job_skill`.
+          - name: description
+            description: Free-text job description.
+          - name: responsibilities
+            description: Free-text responsibilities section. `Not stated` when the ad has none.
+          - name: requirements
+            description: Free-text requirements section. `Not stated` when the ad has none.
+        description: Distinct job texts (title, link, description...). Becomes dwh.dim_job.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: dim_company
+        description: Distinct companies. Becomes dwh.dim_company.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: company
+            description: Company name as shown on Wuzzuf.
+          - name: company_link
+            description: URL of the company page on Wuzzuf. `Not stated` if the company has no page.
+          - name: logo
+            description: URL of the company logo image. `Not stated` if none.
       - name: dim_location
         columns:
-          - {name: full_location, tests: [unique]}
+          - name: full_location
+            description: Location as scraped, e.g. `Egypt | Cairo | Maadi` (country | region | city). Unique.
+            tests: [unique]
+          - name: country
+            description: Country (always Egypt for real rows).
+          - name: city
+            description: City / district. When the source gives only two parts (e.g. `Egypt | Cairo`), the second part is stored as both city and region.
+          - name: region
+            description: Governorate / region, e.g. Cairo, Giza, Alexandria.
+        description: Distinct location strings. Becomes dwh.dim_location.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: dim_applicant_level
+        description: Distinct education / experience combinations. Becomes dwh.dim_applicant_level.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: education_level
+            description: Minimum education requested (e.g. Bachelor's Degree). `Not stated` = the ad does not say.
+          - name: exp_level
+            description: 'Seniority label: Student, Entry Level, Experienced, Manager, Senior Management (= Wuzzuf career level; falls back to experience level).'
+          - name: experience_band
+            description: 'Years of experience as text, built from min/max years: `0 - 2`, `3 - 5`, `5+`, `Up to 3`. `Not stated` when no years are given. For maths use `fact_job_post.min_exp` / `max_exp`.'
       - name: dim_salary_terms
+        description: Distinct salary currency and period combinations. Becomes dwh.dim_salary_terms.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: salary_hidden
+            description: TRUE = the employer did not publish a salary. FALSE = a salary range is published.
+          - name: salary_currency
+            description: 'ISO-style upper-case code: EGP, USD, EUR, CAD, SAR. `Not stated` when salary is hidden.'
+          - name: salary_period
+            description: 'Lower-case period the amount refers to: `per month`, `per day`, `per hour`. `Not stated` when salary is hidden.'
       - name: dim_work
+        description: Distinct work type and workplace combinations. Becomes dwh.dim_work.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: work_types
+            description: 'One or more employment types separated by ` | `: Full Time, Part Time, Internship, Freelance Project.'
+          - name: workplace
+            description: On-site, Hybrid or Remote.
       - name: dim_date
         columns:
-          - {name: full_date, tests: [unique, not_null]}
+          - name: full_date
+            description: The same date as a real `date`.
+            tests: [unique, not_null]
+          - name: year
+            description: Year.
+          - name: month
+            description: Month 1-12.
+          - name: day
+            description: Day of month.
+        description: Calendar days that appear in the jobs. Becomes dwh.dim_date.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: dim_university
         columns:
-          - {name: university, tests: [unique]}
+          - name: university
+            description: University name.
+            tests: [unique]
+          - name: data_origin
+            description: "`real` = curriculum collected from the university's published plan. `synthetic` = generated curriculum used to extend coverage. **Always keep this in mind before drawing conclusions about a specific university.**"
+        description: Distinct universities. Becomes dwh.dim_university.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: dim_faculty
+        description: Distinct faculties. Becomes dwh.dim_faculty.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: faculty
+            description: Faculty name, e.g. Faculty of Computers and Information.
+          - name: degree_level
+            description: Degree awarded (Bachelor).
+          - name: duration_years
+            description: Length of the study in years (4).
       - name: dim_program
         columns:
-          - {name: program_id, tests: [unique, not_null]}
+          - name: program_id
+            description: Id of the program in the source file (1-54). Natural key of the program.
+            tests: [unique, not_null]
+          - name: program_code
+            description: 'Short code: CS, IS, IT, AI, SE, SCO, CSY.'
+          - name: program_name
+            description: Full program name.
+          - name: program_total_credit_hours
+            description: Credit hours needed to graduate. NULL if the source does not state it (a number stays NULL).
+          - name: program_total_credit_source
+            description: 'Where the number came from: `source document`, `synthetic (compulsory credits + required elective credits)` or `not stated in source`.'
+          - name: program_compulsory_credits_computed
+            description: Sum of credit hours of the compulsory courses, computed by the pipeline.
+        description: Distinct programs. Becomes dwh.dim_program.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: dim_course
+        description: Distinct courses. Becomes dwh.dim_course.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: course_code
+            description: Upper-case code without spaces, e.g. `CS101`.
+          - name: course_name
+            description: Official course title.
+          - name: course_description
+            description: Catalogue description used for skill matching. `Not stated` when the source has none.
+          - name: description_source
+            description: 'Where the description came from: `source document` (real plan), `synthetic`, `borrowed from same-named course: <University> <code>`, or `generated from course title (typical content; not from source document)`. Controls how much its skill matches are trusted (1.0 / 0.85 / 0.5).'
+          - name: prerequisite_code
+            description: Code of the prerequisite course. `Not stated` = none given.
+          - name: code_prefix
+            description: Letters of the code (CS, IS, MATH...), a quick way to group courses by department.
       - name: dim_term
 
       # bridge dimensions: still keyed by the id of the bridge file, with an Unknown row (they are loaded by their own jobs)
+        description: Distinct (year, semester) pairs. Becomes dwh.dim_term.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
+        columns:
+          - name: year_level
+            description: Study year 1-4.
+          - name: semester
+            description: Semester number 1-8 counted over the whole degree (7 = first semester of year 4). NULL when the plan only gives the year.
       - name: dim_skill
         columns:
-          - {name: skill_key, tests: [unique, not_null]}
+          - name: skill_key
+            description: Skill id.
+            tests: [unique, not_null]
           - name: skill_name
+            description: Canonical name, e.g. `Python`, `SQL`, `Communication`.
             tests: [unique]
+          - name: skill_level
+            description: '`concept` (an idea, e.g. Machine Learning), `tool` (a product / language, e.g. Docker) or `soft` (soft skill).'
+          - name: skill_type
+            description: 'Finer type: programming language, framework, database, library, cloud, certification, soft skill, concept, tool...'
+          - name: domain
+            description: Subject area, e.g. data, web, security. Soft skills have domain `soft`.
+          - name: parent_skill_name
+            description: Broader skill this one belongs to (e.g. `Pandas` -> `Python`). `Not stated` = top level (no parent).
+          - name: aliases
+            description: Other spellings / phrases that count as this skill, separated by `;`. Used by the matcher.
+          - name: weak_aliases
+            description: Ambiguous phrases that only give a weak (0.6) match. `Not stated` = none.
+          - name: external_id
+            description: Reserved for an external taxonomy id (currently always `Not stated`).
+        description: The skill vocabulary (with the Unknown row). Becomes dwh.dim_skill.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: dim_role
         columns:
-          - {name: role_key, tests: [unique, not_null]}
+          - name: role_key
+            description: Role id.
+            tests: [unique, not_null]
           - name: role_name
+            description: Role name.
             tests: [unique]
-
+          - name: title_keywords
+            description: Words in a job title that put the job into this role, separated by `;`.
+          - name: domain
+            description: Subject area, e.g. data, web, security. Soft skills have domain `soft`.
+        description: The role vocabulary (with the Unknown row). Becomes dwh.dim_role.
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: job_role
         columns:
           - name: job_link
+            description: Wuzzuf link of the job (joins to dim_job.link).
             tests:
               - unique
               - relationships: {to: "source('stg', 'dim_job')", field: link}
           - name: role_id
+            description: Role id (joins to dim_role.role_key).
             tests:
               - relationships: {to: "source('stg', 'dim_role')", field: role_key}
+        description: 'Matching helper: the role of each job, found by title keywords. Feeds dwh.fact_job_post.role_key.'
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: job_skills
         columns:
           - name: job_link
+            description: Wuzzuf link of the job (joins to dim_job.link).
             tests:
               - relationships: {to: "source('stg', 'dim_job')", field: link}
           - name: skill_id
+            description: Skill id (joins to dim_skill.skill_key).
             tests:
               - relationships: {to: "source('stg', 'dim_skill')", field: skill_key}
-          - {name: match_strength, tests: [not_null]}
+          - name: match_strength
+            description: 'Confidence that the job really asks for the skill: `1.00` = in the title or in the skills list the employer wrote; `0.80` = found in requirements / description; `0.60` = weak (ambiguous) phrase. Matches below 0.50 are discarded.'
+            tests: [not_null]
+        description: 'Matching helper: the skills of each job with match_strength. Feeds dwh.fact_job_skill.'
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
       - name: course_skills
         columns:
+          - name: university
+            description: University name.
+          - name: course_code
+            description: Upper-case code without spaces, e.g. `CS101`.
           - name: skill_id
+            description: Skill id (joins to dim_skill.skill_key).
             tests:
               - relationships: {to: "source('stg', 'dim_skill')", field: skill_key}
-          - {name: match_strength, tests: [not_null]}
+          - name: match_strength
+            description: 'Confidence that the job really asks for the skill: `1.00` = in the title or in the skills list the employer wrote; `0.80` = found in requirements / description; `0.60` = weak (ambiguous) phrase. Matches below 0.50 are discarded.'
+            tests: [not_null]
+        description: 'Matching helper: the skills of each course with match_strength. Feeds dwh.fact_course_skill.'
+        config:
+          meta:
+            layer: Silver (STG)
+            trust: Internal
+            refresh: Rebuilt by initial_load; new rows added by incremental_load and the stream
+            owner: JobPulse team
+            classification: Public
+    description: 'Silver layer: clean, typed data in database jobpulse_stg, schema stg. Dimensions have no surrogate keys (the DWH creates them).'
