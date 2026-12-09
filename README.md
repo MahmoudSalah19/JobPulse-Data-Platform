@@ -25,6 +25,8 @@ The result is a skill-gap table per program and role (`mart.mart_skill_gap`) tha
 7. [Project layout](#project-layout)
 8. [Troubleshooting](#troubleshooting)
 9. [Known limitations](#known-limitations)
+10. [Documentation](#documentation)
+11. [License](#license)
 
 ---
 
@@ -290,8 +292,26 @@ scraper/                    the Wuzzuf scraper, api_sender.py (live sending), it
   with a `run_id` older than the watermark would never reach STG; load files in the order the scraper made them.
 - A job is stored once: if Wuzzuf changes it later (applicants count, expiry), the first copy stays.
 - Soft skills are in the dictionary but are ignored in the program/role fit (`domain = 'soft'`); the dashboard can hide them with `is_soft`.
-- 12 jobs have no role and some match several roles (the longest title keyword wins); `STG HELPERS job_role` prints the numbers in the log.
-- 305 course rows have no semester in the source data.
+- A few jobs have no role and some match several roles (the longest title keyword wins); `STG HELPERS job_role` prints the numbers in the log.
+- About 400 course rows have no semester in the source data.
 - The `tags` column of the jobs is kept but not used.
 - Weak aliases only count with other evidence (rule in `stg_matching.py`).
 - The scraper runs inside the Airflow image (Python 3.8, pandas 2.0.3 pinned). Time zone for run ids: Africa/Cairo.
+
+---
+
+## Documentation
+
+| Read this | To learn |
+|---|---|
+| [Architecture and design decisions](docs/ARCHITECTURE.md) | Why the project is built this way: layers, decisions and trade-offs, failure handling, how it would scale |
+| [Data Catalog](docs/DATA_CATALOG.md) | What datasets exist, where they come from, how fresh and how trustworthy they are, who owns them, how to find the right one |
+| [Data Dictionary](docs/DATA_DICTIONARY.md) | What every column of the warehouse and the marts means, with examples |
+| dbt docs (`docs/dbt_docs/index.html`) | An interactive site with the lineage graph and descriptions. Open the file in a browser (GitHub does not display HTML), or run `dbt docs serve` in `dbt/` |
+| [Scraper guide](scraper/README.md) and [scraper flow](scraper/SCRAPER_FLOW.md) | How the Wuzzuf scraper works |
+
+---
+
+## License
+
+The code is released under the [MIT License](LICENSE). The job data comes from public Wuzzuf pages and the study plans from public university documents; they are included for educational use. Check the terms of the original sources before you reuse or republish the data.
