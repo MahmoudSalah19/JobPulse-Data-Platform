@@ -305,6 +305,7 @@ scraper/                    the Wuzzuf scraper, api_sender.py (live sending), it
 | Read this | To learn |
 |---|---|
 | [Architecture and design decisions](docs/ARCHITECTURE.md) | Why the project is built this way: layers, decisions and trade-offs, failure handling, how it would scale |
+| [Data Quality](docs/DATA_QUALITY.md) | The quality rules, every check and test and where it runs, known data limitations, and what to do when a check fails |
 | [Data Catalog](docs/DATA_CATALOG.md) | What datasets exist, where they come from, how fresh and how trustworthy they are, who owns them, how to find the right one |
 | [Data Dictionary](docs/DATA_DICTIONARY.md) | What every column of the warehouse and the marts means, with examples |
 | dbt docs (`docs/dbt_docs/index.html`) | An interactive site with the lineage graph and descriptions. Open the file in a browser (GitHub does not display HTML), or run `dbt docs serve` in `dbt/` |
