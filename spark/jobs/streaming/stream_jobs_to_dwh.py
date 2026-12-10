@@ -89,7 +89,7 @@ def next_run_id(conn, schema, timezone):
 
 
 def write_jobs(spark, jobs, source, timezone):
-    """Adds the jobs whose link is not in the table yet, in one transaction. Returns (run_id, inserted)."""
+    """Adds the jobs whose link is not in the table yet, in one transaction. Returns (run_id, inserted, added): added[i] is True when jobs[i] was new."""
     schema = config.settings()["schemas"]["ods"]
     conn = open_connection(spark)
     try:
@@ -121,7 +121,7 @@ def write_jobs(spark, jobs, source, timezone):
         counts = statement.executeBatch()
         inserted = sum(c for c in counts if c > 0)
         conn.commit()
-        return run_id, inserted
+        return run_id, inserted, [c > 0 for c in counts]
     except Exception:
         try:
             conn.rollback()
@@ -181,9 +181,12 @@ def main():
                                                     "offset": row["offset"], "payload": (row["value"] or "")[:100000]},
                                                    ensure_ascii=False)))
         unique = list({job["link"]: job for job in jobs}.values())      # the last copy of a link wins
-        run_id, inserted = None, 0
+        run_id, inserted, added = None, 0, []
         if unique:
-            run_id, inserted = write_jobs(session, unique, source, timezone)
+            run_id, inserted, added = write_jobs(session, unique, source, timezone)
+        for job, is_new in zip(unique, added):     # one line per job: what arrived, and whether ODS already had it
+            title = " ".join((job.get("title") or "").split())[:100]
+            print("STREAM job %s: %s | %s" % ("NEW" if is_new else "already in ODS", title, job["link"]), flush=True)
         if bad:
             send_to_dead_letters(session, bootstrap, dlq_topic, bad)
         if rows:

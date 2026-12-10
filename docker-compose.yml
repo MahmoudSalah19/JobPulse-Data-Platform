@@ -250,6 +250,8 @@ services:
       service: airflow-scheduler
     container_name: jobpulse_stream_ingest
     restart: on-failure:5
+    ports:
+      - "127.0.0.1:4040:4040"   # Spark UI of the streaming job
     entrypoint: ["/bin/bash", "-c"]
     command:
       - |
